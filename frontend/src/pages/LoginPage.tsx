@@ -16,12 +16,30 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [checking, setChecking] = useState(true);
 
   // 业务系统发起的 SSO 登录才带目标；直接打开登录页则不带，登录后进入管理页。
   const clientId = param("clientId");
   const redirectUri = param("redirectUri");
   const state = param("state");
   const next = param("next");
+
+  // 直接打开登录页时，已登录就进入管理台；业务系统发起的授权保持原流程。
+  useEffect(() => {
+    if (clientId || redirectUri) {
+      setChecking(false);
+      return;
+    }
+    let active = true;
+    apiRequest<{ authenticated: boolean }>("/auth/session")
+      .then((result) => {
+        if (!active) return;
+        if (result.authenticated) window.location.replace("/");
+        else setChecking(false);
+      })
+      .catch(() => { if (active) setChecking(false); });
+    return () => { active = false; };
+  }, [clientId, redirectUri]);
 
   // 业务系统入口：已有会话则免密换票回跳；直接登录不走这里。
   useEffect(() => {
@@ -52,6 +70,17 @@ export default function LoginPage() {
       setBusy(false);
     }
   };
+
+  if (checking) {
+    return (
+      <main className="sso-shell">
+        <section className="sso-card">
+          <div className="sso-brand">SSO</div>
+          <p className="sso-eyebrow">正在检查登录状态…</p>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="sso-shell">
