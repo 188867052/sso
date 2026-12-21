@@ -9,6 +9,15 @@
 - 看板地址：<http://122.51.32.81:8082/p/SSO/board>
 - 项目 Key：`SSO`（列：To Do / In Progress / Done）
 - 记录内容至少包含：变更时间、影响范围（文件/目录）、具体改动、验证结果、线上地址（如已部署）。
+- **description 只在创建时写一次**：作为本次变更的原始快照。创建后新增的验证结果、PR 链接、merge commit、部署结果、后续决策等，**必须追加 comment**，禁止反复覆盖 description。
+- 追加 comment（`IssueId` 用详情页 URL `/p/SSO/issues/{id}` 里的数字）：
+
+```bash
+curl -X POST -H "Content-Type: application/json" -H "Authorization: Bearer <token>" \
+  -d '{"body":"2026-12-21 验证补充：dotnet test passed；PR <url>；部署 health ok"}' \
+  http://122.51.32.81:8082/api/issues/<IssueId>/comments
+```
+
 - 类型建议：新功能 `Story`、界面/配置调整 `Task`、缺陷修复 `Bug`；优先级一般 `Medium`，重要修复 `High`。
 - 可通过 Jira API 创建（需 Bearer Token）：
 
@@ -25,6 +34,59 @@ curl -X POST -H "Content-Type: application/json" -H "Authorization: Bearer <toke
 ```
 
 > 该规则同样适用于 `D:\repos\jira` 与 `D:\repos\quant` 中与 SSO 相关的改动：一并记录到 `SSO` 看板。
+
+### 0.1 代码提交必须走 Pull Request（提交代码 → 建 PR → merge，禁止直接 push 到 main）
+
+**任何代码改动都不能直接提交到 `main`。必须走完整 PR 流程：建分支 → 提交 → push 分支 → 创建 PR → merge 到 main。**
+
+- 本仓库当前为本地仓库（未配置 GitHub remote）。若已添加 remote（如 `https://github.com/188867052/sso.git`），按下列 GitHub PR 流程；未配置 remote 时用等价的本地分支 merge 流程（见后）。
+- 认证：本机 git credential manager 已配置；调 GitHub API 取 token：
+
+```bash
+TOKEN=$(printf "protocol=https\nhost=github.com\n\n" | git credential fill | grep '^password=' | cut -d= -f2-)
+```
+
+- GitHub PR 流程（有 remote 时）：
+
+```bash
+# 1) 同步 main
+git checkout main && git pull origin main
+
+# 2) 建分支并提交
+git checkout -b feature/<简短描述>
+git add -A && git commit -m "feat: 改动说明"
+
+# 3) push 分支
+git push -u origin feature/<简短描述>
+
+# 4) 创建 PR
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"改动说明","head":"feature/<简短描述>","base":"main","body":"变更内容/验证结果"}' \
+  https://api.github.com/repos/188867052/sso/pulls
+
+# 5) squash merge（<PR号> 为上一步返回的 number）
+curl -X PUT -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+  -H "Content-Type: application/json" \
+  -d '{"commit_title":"改动说明 (#<PR号>)","merge_method":"squash"}' \
+  https://api.github.com/repos/188867052/sso/pulls/<PR号>/merge
+
+# 6) 本地同步并清理分支
+git checkout main && git pull origin main
+git branch -d feature/<简短描述> && git push origin --delete feature/<简短描述>
+```
+
+- 本地等价流程（无 remote 时，保留 PR 语义：分支 → 提交 → 合并回 main，快进合并）：
+
+```bash
+git checkout main && git checkout -b feature/<简短描述>
+git add -A && git commit -m "feat: 改动说明"
+git checkout main && git merge --ff-only feature/<简短描述>
+git branch -d feature/<简短描述>
+```
+
+- 验证：GitHub PR 页面显示 `Merged`（或本地 merge 成功）；本地 `git log` 能看到 merge commit；工作区干净。
+- 配套：merge 后给相关 Jira issue 补 comment，带 PR 链接（如有）与 merge commit 链接。
 
 ## 1. 项目概览
 
@@ -57,7 +119,7 @@ curl -X POST -H "Content-Type: application/json" -H "Authorization: Bearer <toke
 
 ## 4. 提交前检查清单
 
-- [ ] **已在 Jira `SSO` 看板创建 issue 记录本次改动**（最高优先级）
+- [ ] **已在 Jira `SSO` 看板创建 issue 记录本次改动**；后续补充已追加 comment，未反复改 description（最高优先级）
 - [ ] `dotnet build api.csproj` 通过；`npm run build` 通过
 - [ ] 迁移脚本已加入对应 `_Order.txt`，已执行的一次性脚本未改动
 - [ ] 部署前确认 `NO_PROXY=122.51.32.81`，部署后校验 `/api/health` 与换票链路

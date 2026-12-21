@@ -112,10 +112,26 @@ if [[ "$ready" -ne 1 ]]; then
     exit 1
 fi
 
-mapfile -t old_releases < <(ls -1dt /opt/sso/releases/*/ 2>/dev/null | tail -n +4 || true)
-for dir in "${old_releases[@]:-}"; do
-    [[ -n "$dir" ]] && rm -rf -- "$dir"
+# 自动清理旧 release：保留最近 5 个（KEEP_RELEASES 可覆盖），当前运行版本永不删除。
+KEEP_RELEASES="${KEEP_RELEASES:-5}"
+current_release="$(basename "$(readlink -f /opt/sso/current)")"
+mapfile -t all_releases < <(find /opt/sso/releases -maxdepth 1 -mindepth 1 -type d \
+    -name '20??????T??????Z' -printf '%f\n' | sort)
+removed=0
+for (( i = 0; i < ${#all_releases[@]} - KEEP_RELEASES; i++ )); do
+    old="${all_releases[$i]}"
+    [[ "$old" == "$current_release" ]] && continue
+    rm -rf -- "/opt/sso/releases/$old"
+    removed=$((removed + 1))
 done
+# 清理残留 staging 目录。
+find /opt/sso/releases -maxdepth 1 -mindepth 1 -type d -name '.*.staging' -exec rm -rf -- {} + 2>/dev/null || true
+# 清理远端上传的历史归档包（每次部署一个，约 50MB），安装完成后即无用。
+find /tmp -maxdepth 1 -type f -name 'sso-20??????T??????Z.tar.gz' -mmin +5 -delete 2>/dev/null || true
+rm -f -- "$archive" 2>/dev/null || true
+if (( removed > 0 )); then
+    echo "Pruned $removed old release(s), kept the latest $KEEP_RELEASES."
+fi
 
 echo "Deployment ready: http://$(hostname -I | awk '{print $1}'):${http_port}"
 echo "API health: http://127.0.0.1:${http_port}/api/health"

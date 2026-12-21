@@ -10,7 +10,8 @@ public sealed class TicketService(AppDbContext db, IConfiguration configuration)
     private int TtlSeconds => int.TryParse(configuration["Sso:TicketTtlSeconds"], out var ttl) ? ttl : 120;
 
     public async Task<string> IssueAsync(
-        string clientId, string email, string displayName, string redirectUri, CancellationToken cancellationToken)
+        string clientId, string email, string displayName, string redirectUri,
+        string? sessionHash, CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
         await db.Tickets.Where(x => x.ExpiresAtUtc < now).ExecuteDeleteAsync(cancellationToken);
@@ -18,7 +19,9 @@ public sealed class TicketService(AppDbContext db, IConfiguration configuration)
         string ticket;
         do
         {
-            ticket = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+            var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+            // 会话哈希编码在票据里，避免为了全局登出改动表结构。
+            ticket = string.IsNullOrEmpty(sessionHash) ? nonce : $"{sessionHash}.{nonce}";
         }
         while (await db.Tickets.AnyAsync(x => x.Ticket == ticket, cancellationToken));
 
@@ -34,6 +37,13 @@ public sealed class TicketService(AppDbContext db, IConfiguration configuration)
         });
         await db.SaveChangesAsync(cancellationToken);
         return ticket;
+    }
+
+    /// <summary>从票据中还原签发时的 SSO 会话哈希；旧票据没有前缀时返回 null。</summary>
+    public static string? ParseSessionHash(string ticket)
+    {
+        var separator = ticket.IndexOf('.');
+        return separator > 0 ? ticket[..separator] : null;
     }
 
     /// <summary>一次性消费：校验通过的票据立即标记已使用，重放直接拒绝。</summary>

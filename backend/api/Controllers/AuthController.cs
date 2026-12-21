@@ -42,7 +42,8 @@ public sealed class AuthController(
         if (hasTarget)
         {
             var ticket = await tickets.IssueAsync(
-                request.ClientId!, user.Email, user.DisplayName, request.RedirectUri!, cancellationToken);
+                request.ClientId!, user.Email, user.DisplayName, request.RedirectUri!,
+                SessionService.HashToken(token), cancellationToken);
             var redirectUrl = BuildRedirect(request.RedirectUri!, ticket, request.State, request.Next);
             return Ok(new LoginResult(redirectUrl, user.Email, user.DisplayName, user.IsAdmin));
         }
@@ -97,7 +98,7 @@ public sealed class AuthController(
             return Ok(new { needLogin = true, clientId, redirectUri, state, next });
 
         var ticket = await tickets.IssueAsync(
-            clientId, session.Email, session.Email, redirectUri, cancellationToken);
+            clientId, session.Email, session.Email, redirectUri, session.TokenHash, cancellationToken);
         return Ok(new LoginResult(BuildRedirect(redirectUri, ticket, state, next), session.Email, session.Email, false));
     }
 

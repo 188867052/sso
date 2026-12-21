@@ -51,6 +51,16 @@ public sealed class SessionService(AppDbContext db, IConfiguration configuration
             cancellationToken);
     }
 
+    /// <summary>给业务系统后端校验会话是否仍有效；全局登出后这里立即返回 false。</summary>
+    public async Task<bool> IsActiveByHashAsync(string hash, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(hash))
+            return false;
+        return await db.Sessions.AsNoTracking().AnyAsync(
+            x => x.TokenHash == hash && x.RevokedAtUtc == null && x.ExpiresAtUtc > DateTime.UtcNow,
+            cancellationToken);
+    }
+
     public async Task RevokeAsync(string token, CancellationToken cancellationToken)
     {
         var hash = HashToken(token);

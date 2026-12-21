@@ -30,7 +30,8 @@ public sealed class TicketsController(TicketService tickets, IConfiguration conf
         if (ticket is null)
             return Unauthorized(new { message = "票据无效、已使用或已过期。" });
 
-        return Ok(new TicketValidationResult(ticket.Email, ticket.DisplayName));
+        return Ok(new TicketValidationResult(
+            ticket.Email, ticket.DisplayName, TicketService.ParseSessionHash(request.Ticket)));
     }
 }
 
@@ -40,4 +41,4 @@ public sealed record ValidateTicketRequest(
     [MaxLength(256)] string? ClientSecret,
     [Required, MaxLength(2000)] string RedirectUri);
 
-public sealed record TicketValidationResult(string Email, string DisplayName);
+public sealed record TicketValidationResult(string Email, string DisplayName, string? SessionHash);

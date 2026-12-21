@@ -57,9 +57,9 @@ export default function ManagementPage() {
     }
   };
 
-  const logout = async () => {
-    await apiRequest("/auth/logout", { method: "POST" }).catch(() => {});
-    window.location.replace("/login");
+  const logout = () => {
+    // 统一走 SSO 退出页：撤销会话并通知所有接入系统，避免只退出当前系统。
+    window.location.assign("/logout?returnUrl=%2Flogin");
   };
 
   return (
