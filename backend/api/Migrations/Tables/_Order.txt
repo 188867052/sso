@@ -1,0 +1,6 @@
+# 建表脚本顺序：日志表必须第一，其余按依赖顺序。
+__MigrationLogs.sql
+Users.sql
+Clients.sql
+Tickets.sql
+Sessions.sql
