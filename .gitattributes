@@ -1,0 +1,2 @@
+# Shell 脚本必须保持 LF，否则远端 bash 执行 set -o pipefail 会报 invalid option name
+*.sh text eol=lf
