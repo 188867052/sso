@@ -54,7 +54,7 @@ export default function LoginPage() {
       redirectUrl?: string;
     }>(
       `/auth/authorize?clientId=${encodeURIComponent(clientId)}&redirectUri=${encodeURIComponent(redirectUri)}`
-      + `&state=${encodeURIComponent(state)}&next=${encodeURIComponent(next)}&confirm=0`
+      + `&state=${encodeURIComponent(state)}&next=${encodeURIComponent(next)}&confirm=false`
     ).then((result) => {
       if (!active) return;
       if (result.needConfirm && result.email) {
@@ -68,14 +68,14 @@ export default function LoginPage() {
     return () => { active = false; };
   }, [clientId, redirectUri]);
 
-  // 用户确认用当前 SSO 账号登录后，才带 confirm=1 换票回跳业务系统。
+  // 用户确认用当前 SSO 账号登录后，才带 confirm=true 换票回跳业务系统。
   const confirmLogin = async () => {
     setBusy(true);
     setError("");
     try {
       const result = await apiRequest<{ redirectUrl: string }>(
         `/auth/authorize?clientId=${encodeURIComponent(clientId)}&redirectUri=${encodeURIComponent(redirectUri)}`
-        + `&state=${encodeURIComponent(state)}&next=${encodeURIComponent(next)}&confirm=1`
+        + `&state=${encodeURIComponent(state)}&next=${encodeURIComponent(next)}&confirm=true`
       );
       window.location.replace(result.redirectUrl);
     } catch (err) {
