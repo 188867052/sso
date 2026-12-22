@@ -94,7 +94,7 @@ git branch -d feature/<简短描述>
 
 - 线上地址：<http://122.51.32.81:8083>（systemd 服务 `sso.service`，端口 8083）
 - 本仓库路径：`D:\repos\sso`
-- 账号（口令均为 `123`）：`542153354@qq.com`（默认管理员）、`demo@sso.com`（演示用户）
+- 账号（口令均为 `123`，均为管理员）：`admin@sso.com`（管理员）、`agent@sso.com`（供 Agent 使用）。种子脚本每次启动清理白名单外账号，只保留这两个。
 
 ## 2. 架构与流程
 

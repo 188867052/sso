@@ -3,8 +3,8 @@ import { apiRequest } from "../api";
 
 const ACCOUNT_HINT = "口令均为 123";
 const ACCOUNTS = [
-  { label: "默认管理员", email: "542153354@qq.com", password: "123", hint: "系统管理员 · 拥有全部权限" },
-  { label: "演示用户", email: "demo@sso.com", password: "123", hint: "普通用户 · 用于体验登录流程" }
+  { label: "管理员", email: "admin@sso.com", password: "123", hint: "系统管理员 · 拥有全部权限" },
+  { label: "Agent", email: "agent@sso.com", password: "123", hint: "管理员 · 供 Agent 使用" }
 ];
 
 function param(name: string): string {
