@@ -87,6 +87,7 @@ public sealed class AuthController(
         [FromQuery] string redirectUri,
         [FromQuery] string? state,
         [FromQuery] string? next,
+        [FromQuery] bool confirm,
         CancellationToken cancellationToken)
     {
         if (!await clients.IsAllowedAsync(clientId, redirectUri, cancellationToken))
@@ -96,6 +97,16 @@ public sealed class AuthController(
         var session = string.IsNullOrEmpty(token) ? null : await sessions.ValidateAsync(token, cancellationToken);
         if (session is null)
             return Ok(new { needLogin = true, clientId, redirectUri, state, next });
+
+        // 已登录但用户尚未确认：不要自动换票回跳，让用户明确选择用当前账号登录。
+        if (!confirm)
+        {
+            var displayName = await db.Users.AsNoTracking()
+                .Where(user => user.Email == session.Email)
+                .Select(user => user.DisplayName)
+                .FirstOrDefaultAsync(cancellationToken) ?? session.Email;
+            return Ok(new { needLogin = false, needConfirm = true, email = session.Email, displayName });
+        }
 
         var ticket = await tickets.IssueAsync(
             clientId, session.Email, session.Email, redirectUri, session.TokenHash, cancellationToken);

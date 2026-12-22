@@ -41,6 +41,12 @@ body { margin: 0; background: var(--canvas); color: var(--ink); }
 .sso-button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 22px rgba(37, 99, 235, .28); }
 .sso-button:disabled { opacity: .6; cursor: wait; }
 .sso-error { color: var(--danger); font-size: 13px; margin: 0; }
+.sso-confirm { display: grid; gap: 12px; margin-top: 22px; }
+.sso-confirm p { margin: 0; font-size: 13px; color: var(--ink-soft); }
+.sso-confirm-account { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px;
+  border: 1px solid var(--brand); border-radius: 11px; background: var(--brand-soft); }
+.sso-confirm-account span { font-size: 12px; color: var(--ink-soft); }
+.sso-link-button { border: 0; background: none; color: var(--brand); font-size: 13px; cursor: pointer; }
 .sso-accounts { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 2px; }
 .sso-account { display: grid; gap: 3px; text-align: left; width: 100%; margin-bottom: 10px; padding: 12px 14px;
   border: 1px solid var(--line); border-radius: 11px; background: #fafbfc; color: var(--ink); cursor: pointer;
