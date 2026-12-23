@@ -12,6 +12,7 @@
 - 项目 Key：`SSO`（列：To Do / In Progress / Done）
 - 记录内容至少包含：变更时间、影响范围（文件/目录）、具体改动、验证结果、线上地址（如已部署）。
 - **description 只在创建时写一次**：作为本次变更的原始快照。创建后新增的验证结果、PR 链接、merge commit、部署结果、后续决策等，**必须追加 comment**，禁止反复覆盖 description。
+- **最高优先级：禁止改动用户已在 Jira 添加的描述（description）**：无论用户填写的是纯文本、HTML、含附件引用的内容，任何 agent、脚本、seed 或批量数据修复都**不得覆盖、精简、清空或改写**已有 issue 的 description；「先备份到 comment 再精简」同样禁止。发现被误改时须立即从 comment 备份或历史记录恢复原描述，并停用导致覆盖的自动脚本/seed。所有补充一律以 comment 追加。
 - 追加 comment（`IssueId` 用详情页 URL `/p/SSO/issues/{id}` 里的数字）：
 
 ```bash
