@@ -115,11 +115,33 @@ try {
     await page.locator(".sso-chain-icon--target").waitFor({ timeout: 10000 });
     assert.equal(await page.locator(".sso-chain-icon--target").innerText(), "AP");
     assert.ok((await page.locator(".sso-chain").innerText()).includes(jiraTarget.displayName), "链条未显示目标系统名称");
+    const ssoIcon = await page.locator(".sso-chain-icon").first().boundingBox();
+    const apIcon = await page.locator(".sso-chain-icon--target").boundingBox();
+    assert.equal(apIcon.width, ssoIcon.width, "Agent Pilot 图标宽度与 SSO 图标不一致");
+    assert.equal(apIcon.height, ssoIcon.height, "Agent Pilot 图标高度与 SSO 图标不一致");
     await page.screenshot({ path: shot("05-confirm.png"), fullPage: true });
     await page.locator(".sso-confirm .sso-button").click();
     await page.waitForURL((url) => url.origin === jiraOrigin, { timeout: 20000 });
     await waitForClientApp(page);
     await page.screenshot({ path: shot("06-confirm-entry.png"), fullPage: true });
+  });
+
+  await step("8. 单字符图标（Ledger）与 SSO 图标等大", async () => {
+    await page.goto(`${BASE_URL}/logout?returnUrl=%2Flogin`, { waitUntil: "networkidle" });
+    await page.waitForURL((url) => url.pathname === "/login", { timeout: 25000 });
+    const ledger = config.targets.find((target) => target.clientId === "ledger");
+    assert.ok(ledger, "SSO 配置中缺少 ledger 目标系统");
+    const ledgerOrigin = new URL(ledger.homeUrl).origin;
+    const authorizeUrl = `${BASE_URL}/login?clientId=ledger`
+      + `&redirectUri=${encodeURIComponent(`${ledgerOrigin}/api/auth/sso/callback`)}&state=e2e-ledger&next=%2F`;
+    await page.goto(authorizeUrl, { waitUntil: "networkidle" });
+    await page.locator(".sso-chain-icon--target").waitFor({ timeout: 10000 });
+    const ssoIcon = await page.locator(".sso-chain-icon").first().boundingBox();
+    const ledgerIcon = await page.locator(".sso-chain-icon--target").boundingBox();
+    assert.ok(ssoIcon && ledgerIcon, "图标未渲染");
+    assert.equal(ledgerIcon.width, ssoIcon.width, "Ledger 图标宽度与 SSO 图标不一致");
+    assert.equal(ledgerIcon.height, ssoIcon.height, "Ledger 图标高度与 SSO 图标不一致");
+    await page.screenshot({ path: shot("07-ledger-confirm.png"), fullPage: true });
   });
 
   assert.deepEqual(pageErrors, [], `SSO 页面脚本错误: ${pageErrors.join("; ")}`);
@@ -136,7 +158,7 @@ const report = {
   pageErrors,
   steps: results,
   screenshots: ["01-login.png", "02-management.png", "03-jira-entry.png",
-    "04-logout.png", "05-confirm.png", "06-confirm-entry.png"]
+    "04-logout.png", "05-confirm.png", "06-confirm-entry.png", "07-ledger-confirm.png"]
 };
 writeFileSync(path.join(EVIDENCE_DIR, "report.json"), JSON.stringify(report, null, 2), "utf8");
 console.log(`\nE2E UI test: ${report.passed}/${results.length} passed, evidence: ${EVIDENCE_DIR}`);

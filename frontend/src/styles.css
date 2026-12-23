@@ -26,7 +26,9 @@ body { margin: 0; background: var(--canvas); color: var(--ink); }
 /* SSO 图标 🔗 目标系统图标 */
 .sso-chain { display: flex; align-items: flex-start; justify-content: center; gap: 4px; margin: 0 0 4px; }
 .sso-chain-node { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 96px; max-width: 150px; }
-.sso-chain-icon { flex: 0 0 auto; }
+.sso-chain-icon { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px; border-radius: 15px; color: #fff; font-weight: 800;
+  font-size: 17px; letter-spacing: .5px; }
 .sso-chain-icon--target { font-size: 17px; }
 .sso-chain-label { font-size: 11px; color: var(--ink-soft); font-weight: 600; white-space: nowrap;
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
