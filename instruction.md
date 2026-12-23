@@ -4,6 +4,8 @@
 
 ## 0. 最高优先级规则：每次改动必须同步到 Jira（Track）
 
+**顺序铁律（适用于所有项目：JIRA / QUANT / SSO / WORKSPACE 等）：先提交代码 → 建 PR 并 merge → 部署成功 → `/api/health` 返回 ok → 线上校验通过，最后才更新 Jira（补 comment + 置 `Done`）。绝不允许先更新 Jira 再部署/改代码，否则 Jira 记录与线上真实状态不符会被打回；若部署/校验尚未完成，宁可先不动 Jira。**
+
 **每次有新的改动（代码、配置、部署、文档、界面等任何变更），都必须在 Jira 项目 `SSO` 的看板中创建一条 issue 记录，便于 track。**
 
 - 看板地址：<http://122.51.32.81:8082/p/SSO/board>
@@ -39,6 +41,8 @@ curl -X POST -H "Content-Type: application/json" -H "Authorization: Bearer <toke
 
 **任何代码改动都不能直接提交到 `main`。必须走完整 PR 流程：建分支 → 提交 → push 分支 → 创建 PR → merge 到 main。**
 
+- **commit title 必须带 Jira 编号**，统一格式：`<type>: SSO-<编号> <简短描述>`（例如 `fix: SSO-21 收尾 comment 作者改回 Agent + 幂等 seed`）。`<type>` 取 `feat` / `fix` / `chore` / `docs` / `refactor` 等;编号必须来自本仓库 issue 所对应的 `SSO` 看板 issue；描述跟在编号后、简明扼要。没有对应 issue 的改动先在 `SSO` 看板建 issue 再提交。squash merge 的 `commit_title` 同样遵守此格式。
+
 - 本仓库当前为本地仓库（未配置 GitHub remote）。若已添加 remote（如 `https://github.com/188867052/sso.git`），按下列 GitHub PR 流程；未配置 remote 时用等价的本地分支 merge 流程（见后）。
 - 认证：本机 git credential manager 已配置；调 GitHub API 取 token：
 
@@ -54,7 +58,7 @@ git checkout main && git pull origin main
 
 # 2) 建分支并提交
 git checkout -b feature/<简短描述>
-git add -A && git commit -m "feat: 改动说明"
+git add -A && git commit -m "feat: SSO-<编号> 改动说明"
 
 # 3) push 分支
 git push -u origin feature/<简短描述>
@@ -62,13 +66,13 @@ git push -u origin feature/<简短描述>
 # 4) 创建 PR
 curl -X POST -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
   -H "Content-Type: application/json" \
-  -d '{"title":"改动说明","head":"feature/<简短描述>","base":"main","body":"变更内容/验证结果"}' \
+  -d '{"title":"SSO-<编号> 改动说明","head":"feature/<简短描述>","base":"main","body":"变更内容/验证结果"}' \
   https://api.github.com/repos/188867052/sso/pulls
 
 # 5) squash merge（<PR号> 为上一步返回的 number）
 curl -X PUT -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
   -H "Content-Type: application/json" \
-  -d '{"commit_title":"改动说明 (#<PR号>)","merge_method":"squash"}' \
+  -d '{"commit_title":"feat: SSO-<编号> 改动说明 (#<PR号>)","merge_method":"squash"}' \
   https://api.github.com/repos/188867052/sso/pulls/<PR号>/merge
 
 # 6) 本地同步并清理分支
@@ -80,7 +84,7 @@ git branch -d feature/<简短描述> && git push origin --delete feature/<简短
 
 ```bash
 git checkout main && git checkout -b feature/<简短描述>
-git add -A && git commit -m "feat: 改动说明"
+git add -A && git commit -m "feat: SSO-<编号> 改动说明"
 git checkout main && git merge --ff-only feature/<简短描述>
 git branch -d feature/<简短描述>
 ```

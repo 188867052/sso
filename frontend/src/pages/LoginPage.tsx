@@ -73,10 +73,16 @@ export default function LoginPage() {
     setBusy(true);
     setError("");
     try {
-      const result = await apiRequest<{ redirectUrl: string }>(
+      const result = await apiRequest<{ needLogin?: boolean; redirectUrl?: string }>(
         `/auth/authorize?clientId=${encodeURIComponent(clientId)}&redirectUri=${encodeURIComponent(redirectUri)}`
         + `&state=${encodeURIComponent(state)}&next=${encodeURIComponent(next)}&confirm=true`
       );
+      if (result.needLogin || !result.redirectUrl) {
+        setConfirmInfo(null);
+        setError("登录状态已失效，请重新输入账号密码。");
+        setBusy(false);
+        return;
+      }
       window.location.replace(result.redirectUrl);
     } catch (err) {
       setError((err as Error).message);

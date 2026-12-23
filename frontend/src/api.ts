@@ -5,7 +5,8 @@ export async function apiRequest<T = any>(path: string, options: RequestInit = {
       ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...(options.headers ?? {})
     },
-    credentials: "same-origin"
+    credentials: "same-origin",
+    cache: "no-store"
   });
   const body = await response.json().catch(() => null);
   if (!response.ok) {
