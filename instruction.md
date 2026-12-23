@@ -92,6 +92,21 @@ git branch -d feature/<简短描述>
 - 验证：GitHub PR 页面显示 `Merged`（或本地 merge 成功）；本地 `git log` 能看到 merge commit；工作区干净。
 - 配套：merge 后给相关 Jira issue 补 comment，带 PR 链接（如有）与 merge commit 链接。
 
+### 0.2 自动 UI 测试与 Test Evidence（强制）
+
+**适用范围**：任何涉及前端、页面、交互、路由、样式或登录 / SSO 跳转的改动（包括仅改配置但影响界面的情况）。禁止只靠手动点击或肉眼检查代替自动化 UI 测试。
+
+**自动 UI 测试要求**：
+- 必须使用浏览器自动化（推荐 Playwright）编写并运行可重复的端到端用例，覆盖本次改动的关键路径与相关回归路径（例如：登录 → 管理台选择系统 → 签票回跳 Jira Lite / QuantFold → 全局登出）。
+- 必须在**部署后针对线上地址**执行；本地通过不能替代线上复测。若仓库尚无 UI 测试框架，改动时一并补齐（`e2e/` 用例 + `npm run test:e2e` 脚本），不得以此为由跳过。
+- 同时运行 `npm run typecheck`、`npm run build` 与 `dotnet build`，把命令与通过结果记入 Jira comment。
+
+**Test Evidence（必须随 Jira comment 提交，至少二选一，推荐两者都给）**：
+1. **截图**：自动 UI 测试在关键步骤生成 PNG 截图，保存到 `artifacts/ui-evidence/<ISSUE-KEY>/`（如 `artifacts/ui-evidence/SSO-13/login.png`），在 comment 中写明截图路径或上传附件；必须是本次线上版本的真实渲染结果。截图不提交 git（必要时加入 `.gitignore`），仅本地留存供 Jira 附件使用。
+2. **测试流程**：可复现的步骤化记录，至少包含测试地址、测试账号、逐步操作、每步预期与实际结果、执行命令、通过 / 失败结论。
+
+**与顺序铁律的衔接**：自动 UI 测试未通过、或 Jira comment 未附 test evidence 时，**禁止**将 issue 置为 `Done`，也禁止写「线上校验通过」；修复后必须重跑并补充证据。
+
 ## 1. 项目概览
 
 自研单点登录服务（票据 + 一次性校验，无第三方认证框架）。ASP.NET Core .NET 10 + SQLite + React/Vite/TypeScript。
@@ -124,6 +139,7 @@ git branch -d feature/<简短描述>
 ## 4. 提交前检查清单
 
 - [ ] **已在 Jira `SSO` 看板创建 issue 记录本次改动**；后续补充已追加 comment，未反复改 description（最高优先级）
+- [ ] **涉及 UI 的改动已执行自动 UI 测试，并在 Jira comment 附 test evidence（截图或测试流程）**（见 0.2）
 - [ ] `dotnet build api.csproj` 通过；`npm run build` 通过
 - [ ] 迁移脚本已加入对应 `_Order.txt`，已执行的一次性脚本未改动
 - [ ] 部署前确认 `NO_PROXY=122.51.32.81`，部署后校验 `/api/health` 与换票链路
