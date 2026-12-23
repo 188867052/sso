@@ -33,6 +33,19 @@ async function step(name, fn) {
 
 const shot = (name) => path.join(EVIDENCE_DIR, name);
 
+/** 等待业务系统完成 SSO 回调并渲染出真实页面，避免截到「页面加载中…」。 */
+async function waitForClientApp(page) {
+  await page.waitForFunction(
+    () => !document.body.innerText.includes("页面加载中")
+      && !document.body.innerText.includes("正在加载项目")
+      && document.body.innerText.trim().length > 20,
+    null,
+    { timeout: 25000 }
+  );
+  assert.ok(!page.url().includes("error=sso"), `目标系统 SSO 回调失败: ${page.url()}`);
+  await page.waitForTimeout(300);
+}
+
 try {
   browser = await chromium.launch({ headless: true, executablePath });
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
@@ -66,6 +79,7 @@ try {
   await step("3. 管理台点击 Jira Lite 直接签票回跳", async () => {
     await page.locator(".sso-target-card", { hasText: "Jira Lite" }).click();
     await page.waitForURL((url) => url.origin === jiraOrigin, { timeout: 20000 });
+    await waitForClientApp(page);
     await page.screenshot({ path: shot("03-jira-entry.png"), fullPage: true });
   });
 
@@ -99,6 +113,7 @@ try {
     await page.screenshot({ path: shot("05-confirm.png"), fullPage: true });
     await page.locator(".sso-confirm .sso-button").click();
     await page.waitForURL((url) => url.origin === jiraOrigin, { timeout: 20000 });
+    await waitForClientApp(page);
     await page.screenshot({ path: shot("06-confirm-entry.png"), fullPage: true });
   });
 
