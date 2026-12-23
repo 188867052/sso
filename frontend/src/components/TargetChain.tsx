@@ -30,7 +30,7 @@ export const TargetChain = memo(function TargetChain({ target }: TargetChainProp
       <div className="sso-chain-node">
         <div
           className="sso-chain-icon sso-chain-icon--target"
-          style={{ background: icon.gradient, boxShadow: `0 8px 20px ${icon.shadow}` }}
+          style={{ background: icon.gradient, color: icon.foreground, boxShadow: `0 8px 20px ${icon.shadow}` }}
           data-target-icon={icon.label}
         >
           {icon.label}

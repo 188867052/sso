@@ -2,31 +2,39 @@ export interface TargetIconStyle {
   label: string;
   gradient: string;
   shadow: string;
+  foreground: string;
 }
 
+/** 各目标图标配色与对应站点 .brand-mark 严格保持一致（含文字颜色）。 */
 const PRESETS: Record<string, TargetIconStyle> = {
-  // 与 Agent Pilot 站点 projectAccentColor("AP") 严格一致：hsl(295 72% 46%)。
+  // Agent Pilot：projectAccentColor("AP") = hsl(295 72% 46%)，白色文字。
   jira: {
     label: "AP",
     gradient: "hsl(295 72% 46%)",
-    shadow: "hsla(295, 72%, 46%, .25)"
+    shadow: "hsla(295, 72%, 46%, .25)",
+    foreground: "#fff"
   },
+  // QuantFold：--lime = #b6f36b，深色文字 #141a12。
   quant: {
     label: "QF",
-    gradient: "linear-gradient(135deg, #0d9488, #059669)",
-    shadow: "rgba(13, 148, 136, .25)"
+    gradient: "#b6f36b",
+    shadow: "rgba(182, 243, 107, .25)",
+    foreground: "#141a12"
   },
+  // Ledger 收支账簿：linear-gradient(135deg, var(--accent), #7dd3fc)，深色主题 --accent = #4f8cff，白色文字。
   ledger: {
     label: "¥",
-    gradient: "linear-gradient(135deg, #ea580c, #f59e0b)",
-    shadow: "rgba(234, 88, 12, .25)"
+    gradient: "linear-gradient(135deg, #4f8cff, #7dd3fc)",
+    shadow: "rgba(79, 140, 255, .25)",
+    foreground: "#fff"
   }
 };
 
 const DEFAULT_ICON: TargetIconStyle = {
   label: "SSO",
   gradient: "linear-gradient(135deg, #2563eb, #4f46e5)",
-  shadow: "rgba(37, 99, 235, .25)"
+  shadow: "rgba(37, 99, 235, .25)",
+  foreground: "#fff"
 };
 
 function initialsOf(name: string): string {

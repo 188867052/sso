@@ -23,7 +23,7 @@ const TargetCard = memo(function TargetCard({ target, pending, busy, onEnter }: 
     >
       <span
         className="sso-target-icon"
-        style={{ background: icon.gradient, boxShadow: `0 6px 14px ${icon.shadow}` }}
+        style={{ background: icon.gradient, color: icon.foreground, boxShadow: `0 6px 14px ${icon.shadow}` }}
         aria-hidden="true"
       >
         {icon.label}

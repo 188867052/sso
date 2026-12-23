@@ -132,7 +132,7 @@ try {
     await page.screenshot({ path: shot("06-confirm-entry.png"), fullPage: true });
   });
 
-  await step("8. 单字符图标（Ledger）与 SSO 图标等大", async () => {
+  await step("8. Ledger 图标与 SSO 图标等大且配色与 Ledger 站点一致", async () => {
     await page.goto(`${BASE_URL}/logout?returnUrl=%2Flogin`, { waitUntil: "networkidle" });
     await page.waitForURL((url) => url.pathname === "/login", { timeout: 25000 });
     const ledger = config.targets.find((target) => target.clientId === "ledger");
@@ -147,7 +147,60 @@ try {
     assert.ok(ssoIcon && ledgerIcon, "图标未渲染");
     assert.equal(ledgerIcon.width, ssoIcon.width, "Ledger 图标宽度与 SSO 图标不一致");
     assert.equal(ledgerIcon.height, ssoIcon.height, "Ledger 图标高度与 SSO 图标不一致");
+    const readStyle = (selector) => page.locator(selector).first().evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        background: style.backgroundColor,
+        backgroundImage: style.backgroundImage,
+        color: style.color
+      };
+    });
+    const ledgerSsoStyle = await readStyle(".sso-chain-icon--target");
     await page.screenshot({ path: shot("07-ledger-confirm.png"), fullPage: true });
+    await page.locator(".sso-confirm .sso-button").click();
+    await page.waitForURL((url) => url.origin === ledgerOrigin, { timeout: 20000 });
+    await page.locator(".brand-mark").first().waitFor({ timeout: 15000 });
+    const ledgerBrandStyle = await readStyle(".brand-mark");
+    assert.equal(ledgerSsoStyle.backgroundImage, ledgerBrandStyle.backgroundImage,
+      `SSO 页 Ledger 图标渐变 ${ledgerSsoStyle.backgroundImage} 与 Ledger 站点 ${ledgerBrandStyle.backgroundImage} 不一致`);
+    assert.equal(ledgerSsoStyle.color, ledgerBrandStyle.color,
+      `SSO 页 Ledger 图标文字色 ${ledgerSsoStyle.color} 与 Ledger 站点 ${ledgerBrandStyle.color} 不一致`);
+    await page.screenshot({ path: shot("08-ledger-entry.png"), fullPage: true });
+  });
+
+  await step("9. QuantFold 图标配色与 QuantFold 站点 brand-mark 一致", async () => {
+    await page.goto(`${BASE_URL}/logout?returnUrl=%2Flogin`, { waitUntil: "networkidle" });
+    await page.waitForURL((url) => url.pathname === "/login", { timeout: 25000 });
+    await page.locator(".sso-account").first().click();
+    await page.locator(".sso-form .sso-button").click();
+    await page.waitForURL((url) => url.pathname === "/", { timeout: 15000 });
+    const quant = config.targets.find((target) => target.clientId === "quant");
+    assert.ok(quant, "SSO 配置中缺少 quant 目标系统");
+    const quantOrigin = new URL(quant.homeUrl).origin;
+    const authorizeUrl = `${BASE_URL}/login?clientId=quant`
+      + `&redirectUri=${encodeURIComponent(`${quantOrigin}/api/auth/sso/callback`)}&state=e2e-quant&next=%2F`;
+    await page.goto(authorizeUrl, { waitUntil: "networkidle" });
+    await page.locator(".sso-chain-icon--target").waitFor({ timeout: 10000 });
+    const readStyle = (selector) => page.locator(selector).first().evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        background: style.backgroundColor,
+        backgroundImage: style.backgroundImage,
+        color: style.color
+      };
+    });
+    const quantSsoStyle = await readStyle(".sso-chain-icon--target");
+    await page.screenshot({ path: shot("09-quant-confirm.png"), fullPage: true });
+    await page.locator(".sso-confirm .sso-button").click();
+    await page.waitForURL((url) => url.origin === quantOrigin, { timeout: 20000 });
+    await waitForClientApp(page);
+    await page.locator(".brand-mark").first().waitFor({ timeout: 10000 });
+    const quantBrandStyle = await readStyle(".brand-mark");
+    assert.equal(quantSsoStyle.background, quantBrandStyle.background,
+      `SSO 页 QuantFold 图标颜色 ${quantSsoStyle.background} 与 QuantFold 站点 ${quantBrandStyle.background} 不一致`);
+    assert.equal(quantSsoStyle.color, quantBrandStyle.color,
+      `SSO 页 QuantFold 图标文字色 ${quantSsoStyle.color} 与 QuantFold 站点 ${quantBrandStyle.color} 不一致`);
+    await page.screenshot({ path: shot("10-quant-entry.png"), fullPage: true });
   });
 
   assert.deepEqual(pageErrors, [], `SSO 页面脚本错误: ${pageErrors.join("; ")}`);
@@ -164,7 +217,8 @@ const report = {
   pageErrors,
   steps: results,
   screenshots: ["01-login.png", "02-management.png", "03-jira-entry.png",
-    "04-logout.png", "05-confirm.png", "06-confirm-entry.png", "07-ledger-confirm.png"]
+    "04-logout.png", "05-confirm.png", "06-confirm-entry.png", "07-ledger-confirm.png",
+    "08-ledger-entry.png", "09-quant-confirm.png", "10-quant-entry.png"]
 };
 writeFileSync(path.join(EVIDENCE_DIR, "report.json"), JSON.stringify(report, null, 2), "utf8");
 console.log(`\nE2E UI test: ${report.passed}/${results.length} passed, evidence: ${EVIDENCE_DIR}`);
