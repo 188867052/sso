@@ -119,10 +119,16 @@ try {
     const apIcon = await page.locator(".sso-chain-icon--target").boundingBox();
     assert.equal(apIcon.width, ssoIcon.width, "Agent Pilot 图标宽度与 SSO 图标不一致");
     assert.equal(apIcon.height, ssoIcon.height, "Agent Pilot 图标高度与 SSO 图标不一致");
+    const apColor = await page.locator(".sso-chain-icon--target").evaluate(
+      (el) => getComputedStyle(el).backgroundColor);
     await page.screenshot({ path: shot("05-confirm.png"), fullPage: true });
     await page.locator(".sso-confirm .sso-button").click();
     await page.waitForURL((url) => url.origin === jiraOrigin, { timeout: 20000 });
     await waitForClientApp(page);
+    await page.locator(".brand-mark").first().waitFor({ timeout: 10000 });
+    const brandColor = await page.locator(".brand-mark").first().evaluate(
+      (el) => getComputedStyle(el).backgroundColor);
+    assert.equal(apColor, brandColor, `SSO 页 AP 图标颜色 ${apColor} 与 Agent Pilot 站点 ${brandColor} 不一致`);
     await page.screenshot({ path: shot("06-confirm-entry.png"), fullPage: true });
   });
 

@@ -5,10 +5,11 @@ export interface TargetIconStyle {
 }
 
 const PRESETS: Record<string, TargetIconStyle> = {
+  // 与 Agent Pilot 站点 projectAccentColor("AP") 严格一致：hsl(295 72% 46%)。
   jira: {
     label: "AP",
-    gradient: "linear-gradient(135deg, #7c3aed, #4f46e5)",
-    shadow: "rgba(124, 58, 237, .25)"
+    gradient: "hsl(295 72% 46%)",
+    shadow: "hsla(295, 72%, 46%, .25)"
   },
   quant: {
     label: "QF",
