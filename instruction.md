@@ -17,9 +17,13 @@
 
 ```bash
 curl -X POST -H "Content-Type: application/json" -H "Authorization: Bearer <token>" \
-  -d '{"body":"2026-12-21 验证补充：dotnet test passed；PR <url>；部署 health ok"}' \
+  -d '{"body":"<p><strong>需求</strong>：...</p><p><strong>改动</strong>：...</p><p><strong>验证</strong>：...</p><p><strong>关联</strong>：<a href=\"https://github.com/188867052/sso/pull/N\">PR #N</a>（Merged）</p>"}' \
   http://122.51.32.81:8082/api/issues/<IssueId>/comments
 ```
+
+**comment 格式规范**：使用 HTML 富文本分段并加粗类目（**需求** → **改动** → **验证** → **关联**，可选 **附注**），禁止一整段无换行纯文本；以需求为主、着重讲改了什么与用户可见效果，根因/过程精简。裸 URL 后留空格换行或用 `<a href="...">`。
+
+**状态流转（参考 `jira/instruction.md` 0.1 / 0.2，硬性要求）**：开工即置 `In Progress`；部署成功、`/api/health` ok 且线上校验通过后置 `Done` 并追加收尾 comment；**Agent 不得自置 `Close`（仅人工验收后关闭）**；每次变更状态都必须同时追加 comment 说明原因与当前策略，作者为 Agent。
 
 - 类型建议：新功能 `Story`、界面/配置调整 `Task`、缺陷修复 `Bug`；优先级一般 `Medium`，重要修复 `High`。
 - 可通过 Jira API 创建（需 Bearer Token）：
@@ -98,7 +102,7 @@ git branch -d feature/<简短描述>
 **适用范围**：任何涉及前端、页面、交互、路由、样式或登录 / SSO 跳转的改动（包括仅改配置但影响界面的情况）。禁止只靠手动点击或肉眼检查代替自动化 UI 测试。
 
 **自动 UI 测试要求**：
-- 必须使用浏览器自动化（推荐 Playwright）编写并运行可重复的端到端用例，覆盖本次改动的关键路径与相关回归路径（例如：登录 → 管理台选择系统 → 签票回跳 Jira Lite / QuantFold → 全局登出）。
+- 必须使用浏览器自动化（推荐 Playwright）编写并运行可重复的端到端用例，覆盖本次改动的关键路径与相关回归路径（例如：登录 → 管理台选择系统 → 签票回跳 Agent Pilot / QuantFold → 全局登出）。
 - 必须在**部署后针对线上地址**执行；本地通过不能替代线上复测。若仓库尚无 UI 测试框架，改动时一并补齐（`e2e/` 用例 + `npm run test:e2e` 脚本），不得以此为由跳过。
 - 同时运行 `npm run typecheck`、`npm run build` 与 `dotnet build`，把命令与通过结果记入 Jira comment。
 
@@ -140,7 +144,7 @@ SSO 看板工作流共 5 列：`Draft`（草稿）→ `To Do`（待办）→ `In
 - 登录：`POST /api/auth/login` → HttpOnly 会话 Cookie + 一次性 ticket（120s，绑定 clientId + redirectUri）。
 - 换票：业务系统后端 `POST /api/sso/tickets/validate`（clientSecret 校验、票据一次性消费）。
 - 授权免密：`GET /api/auth/authorize`（已有 SSO 会话直接签发票据回跳业务系统）。
-- 门户模式：直接打开 `/login` 登录后进入管理台 `/`，在管理台选择进入 Jira Lite / QuantFold；业务系统发起的 SSO 登录仍回跳对应系统。
+- 门户模式：直接打开 `/login` 登录后进入管理台 `/`，在管理台选择进入 Agent Pilot / QuantFold；业务系统发起的 SSO 登录仍回跳对应系统。
 - 接入系统：`Clients` 表 + `Sso:Clients` 配置，AllowedRedirectPrefixes 用 `|` 分隔，防开放重定向。
 
 ## 3. 前端约定

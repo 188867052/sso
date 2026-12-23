@@ -72,12 +72,12 @@ try {
     await page.waitForURL((url) => url.pathname === "/", { timeout: 15000 });
     await page.locator(".sso-target-card").first().waitFor({ timeout: 10000 });
     const names = await page.locator(".sso-target-card strong").allTextContents();
-    assert.ok(names.includes("Jira Lite") && names.includes("QuantFold"), `目标列表异常: ${names}`);
+    assert.ok(names.includes("Agent Pilot") && names.includes("QuantFold"), `目标列表异常: ${names}`);
     await page.screenshot({ path: shot("02-management.png"), fullPage: true });
   });
 
-  await step("3. 管理台点击 Jira Lite 直接签票回跳", async () => {
-    await page.locator(".sso-target-card", { hasText: "Jira Lite" }).click();
+  await step("3. 管理台点击 Agent Pilot 直接签票回跳", async () => {
+    await page.locator(".sso-target-card", { hasText: "Agent Pilot" }).click();
     await page.waitForURL((url) => url.origin === jiraOrigin, { timeout: 20000 });
     await waitForClientApp(page);
     await page.screenshot({ path: shot("03-jira-entry.png"), fullPage: true });

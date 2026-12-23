@@ -6,14 +6,14 @@
 |---|---|---|---|
 | SSO | 8083 | `sso.service` | `/var/lib/sso/sso.db` |
 | QuantFold | 8080 | `qdcdata.service` | `/var/lib/qdcdata/qdcdata.db` |
-| Jira Lite | 8082 | `jira.service` | `/var/lib/jira/jira.db` |
+| Agent Pilot | 8082 | `jira.service` | `/var/lib/jira/jira.db` |
 
 线上入口：
 
 - SSO 管理台：<http://122.51.32.81:8083/>（先登录，再选择进入哪个系统）
 - SSO 登录页：<http://122.51.32.81:8083/login>
 - QuantFold：<http://122.51.32.81:8080/login>
-- Jira Lite：<http://122.51.32.81:8082/login>
+- Agent Pilot：<http://122.51.32.81:8082/>
 
 登录页不显示目标系统、不设默认系统；直接登录成功后进入 SSO 管理台，由用户选择要进入的系统。
 从 jira / quant 登录页点"SSO 登录"进入时，仍按原流程登录后回跳对应系统。
