@@ -64,6 +64,11 @@ public sealed class ConfigController(AppDbContext db, IConfiguration configurati
 
 public sealed record ClientInfo(string ClientId, string DisplayName);
 
-public sealed record SsoTargetDto(string ClientId, string DisplayName, string RedirectUri, string HomeUrl);
+public sealed record SsoTargetDto(
+    string ClientId,
+    string DisplayName,
+    string RedirectUri,
+    string HomeUrl,
+    string? Icon = null);
 
 public sealed record SsoConfigDto(IReadOnlyList<SsoTargetDto> Targets);

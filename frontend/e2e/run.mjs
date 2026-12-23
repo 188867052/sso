@@ -73,6 +73,8 @@ try {
     await page.locator(".sso-target-card").first().waitFor({ timeout: 10000 });
     const names = await page.locator(".sso-target-card strong").allTextContents();
     assert.ok(names.includes("Agent Pilot") && names.includes("QuantFold"), `目标列表异常: ${names}`);
+    const icons = await page.locator(".sso-target-icon").allTextContents();
+    assert.ok(icons.includes("AP") && icons.includes("QF"), `目标图标异常: ${icons}`);
     await page.screenshot({ path: shot("02-management.png"), fullPage: true });
   });
 
@@ -110,6 +112,9 @@ try {
     await page.goto(authorizeUrl, { waitUntil: "networkidle" });
     await page.locator(".sso-confirm").waitFor({ timeout: 10000 });
     assert.match(await page.locator(".sso-confirm").innerText(), /检测到你已登录 SSO/);
+    await page.locator(".sso-chain-icon--target").waitFor({ timeout: 10000 });
+    assert.equal(await page.locator(".sso-chain-icon--target").innerText(), "AP");
+    assert.ok((await page.locator(".sso-chain").innerText()).includes(jiraTarget.displayName), "链条未显示目标系统名称");
     await page.screenshot({ path: shot("05-confirm.png"), fullPage: true });
     await page.locator(".sso-confirm .sso-button").click();
     await page.waitForURL((url) => url.origin === jiraOrigin, { timeout: 20000 });

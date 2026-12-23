@@ -1,6 +1,8 @@
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "../api";
 import { buildAuthorizeUrl } from "../auth";
+import { TargetChain } from "../components/TargetChain";
+import type { Target } from "../types";
 
 const ACCOUNT_HINT = "口令均为 123";
 const ACCOUNTS = [
@@ -34,6 +36,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(true);
   const [confirmInfo, setConfirmInfo] = useState<{ email: string; displayName: string } | null>(null);
+  const [target, setTarget] = useState<Target | null>(null);
 
   // 业务系统发起的 SSO 登录才带目标；直接打开登录页则不带，登录后进入管理页。
   const query = useMemo(() => new URLSearchParams(window.location.search), []);
@@ -41,6 +44,22 @@ export default function LoginPage() {
   const redirectUri = query.get("redirectUri") ?? "";
   const state = query.get("state") ?? "";
   const next = query.get("next") ?? "";
+
+  // 业务系统发起的授权：读取目标系统信息，用于展示「SSO 🔗 目标系统」图标链。
+  useEffect(() => {
+    if (!clientId) return;
+    let active = true;
+    apiRequest<{ targets: Target[] }>("/sso/config")
+      .then((result) => {
+        if (!active) return;
+        const matched = (result.targets ?? []).find((item) => item.clientId === clientId);
+        setTarget(matched ?? { clientId, displayName: clientId, redirectUri, homeUrl: "" });
+      })
+      .catch(() => {
+        if (active) setTarget({ clientId, displayName: clientId, redirectUri, homeUrl: "" });
+      });
+    return () => { active = false; };
+  }, [clientId, redirectUri]);
 
   // 直接打开登录页时，已登录就进入管理台；业务系统发起的授权保持原流程。
   useEffect(() => {
@@ -130,7 +149,7 @@ export default function LoginPage() {
     return (
       <main className="sso-shell">
         <section className="sso-card">
-          <div className="sso-brand">SSO</div>
+          <TargetChain target={target} />
           <p className="sso-eyebrow">正在检查登录状态…</p>
         </section>
       </main>
@@ -140,7 +159,7 @@ export default function LoginPage() {
   return (
     <main className="sso-shell">
       <section className="sso-card">
-        <div className="sso-brand">SSO</div>
+        <TargetChain target={target} />
         <p className="sso-eyebrow">统一身份认证</p>
         <h1>一次登录，通行所有系统</h1>
 

@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../api";
 import { buildAuthorizeUrl } from "../auth";
+import { resolveTargetIcon } from "../targetIcon";
 import type { Session, Target } from "../types";
 
 interface TargetCardProps {
@@ -12,6 +13,7 @@ interface TargetCardProps {
 
 /** 隔离目标卡片渲染，输入框/错误态变化时不重渲染其它卡片。 */
 const TargetCard = memo(function TargetCard({ target, pending, busy, onEnter }: TargetCardProps) {
+  const icon = resolveTargetIcon(target);
   return (
     <button
       type="button"
@@ -19,8 +21,17 @@ const TargetCard = memo(function TargetCard({ target, pending, busy, onEnter }: 
       disabled={busy}
       onClick={() => onEnter(target)}
     >
-      <strong>{target.displayName}</strong>
-      <span>{pending ? "正在进入…" : "点击进入"}</span>
+      <span
+        className="sso-target-icon"
+        style={{ background: icon.gradient, boxShadow: `0 6px 14px ${icon.shadow}` }}
+        aria-hidden="true"
+      >
+        {icon.label}
+      </span>
+      <span className="sso-target-meta">
+        <strong>{target.displayName}</strong>
+        <span>{pending ? "正在进入…" : "点击进入"}</span>
+      </span>
     </button>
   );
 });
