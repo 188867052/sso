@@ -1,13 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import { apiRequest } from "../api";
+import type { Target } from "../types";
 
-interface Target {
-  clientId: string;
-  displayName: string;
-  redirectUri: string;
-  homeUrl: string;
-}
+const RETURN_URL = new URLSearchParams(window.location.search).get("returnUrl");
 
 /** 只接受本 SSO 已登记系统的地址，或站内相对路径，避免退出页被当成开放重定向。 */
 function safeReturnUrl(raw: string | null, targets: Target[]): string {
@@ -36,7 +31,6 @@ function clientLogoutUrl(homeUrl: string): string | null {
 
 /** 全局登出：撤销 SSO 会话，并通知所有接入系统清除本地登录态。 */
 export default function LogoutPage() {
-  const [params] = useSearchParams();
   const [message, setMessage] = useState("正在退出所有系统…");
   const handled = useRef(false);
 
@@ -53,7 +47,7 @@ export default function LogoutPage() {
         // 配置不可用时仍能撤销本会话。
       }
 
-      const returnUrl = safeReturnUrl(params.get("returnUrl"), targets);
+      const returnUrl = safeReturnUrl(RETURN_URL, targets);
       try {
         await apiRequest("/auth/logout", { method: "POST" });
       } catch {

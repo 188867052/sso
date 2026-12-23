@@ -107,6 +107,18 @@ git branch -d feature/<简短描述>
 
 **与顺序铁律的衔接**：自动 UI 测试未通过、或 Jira comment 未附 test evidence 时，**禁止**将 issue 置为 `Done`，也禁止写「线上校验通过」；修复后必须重跑并补充证据。
 
+### 0.3 issue 工作流状态与 agent 职责边界
+
+SSO 看板工作流共 5 列：`Draft`（草稿）→ `To Do`（待办）→ `In Progress`（进行中）→ `Done`（已完成）→ `Close`（关闭）。
+
+**agent 必须按执行进度主动更新 issue 状态**（硬性要求，不要忘记）：
+
+- **一开始处理某个 issue（动手改代码前）就立刻把状态改成 `In Progress`**，不要等全部做完才改；处理前先读取 `autoExecute`（`GET /api/issues/key/<KEY>` 的 `autoExecute` 字段）。
+- **提交、部署成功、`/api/health` ok、线上自动 UI 测试通过且 test evidence 已写入 comment 后，才把状态改成 `Done`**（遵守 0 节顺序铁律）。
+- **不要自己改成 `Close`**；`Close` 只能由人工验收通过后关闭。
+- 更新状态用 `POST /api/issues/<IssueId>/move`，body 为 `{"columnId": <目标列 id>}`；列 id 从 `GET /api/projects/SSO` 的 `columns` 取（SSO 看板：`In Progress`=12，`Done`=125）。
+- `autoExecute=false` 只约束「不要自动 merge / 部署」，**不代表可以不更新状态**：开始处理必须置 `In Progress`；若按约定把代码留在分支等待确认，保持 `In Progress` 并在 comment 中说明，待部署校验通过后再置 `Done`。
+
 ## 1. 项目概览
 
 自研单点登录服务（票据 + 一次性校验，无第三方认证框架）。ASP.NET Core .NET 10 + SQLite + React/Vite/TypeScript。
@@ -120,7 +132,7 @@ git branch -d feature/<简短描述>
 | 层 | 技术 |
 |---|---|
 | 后端 | .NET 10 / ASP.NET Core Web API / EF Core / SQLite |
-| 前端 | React + Vite + TypeScript + React Router |
+| 前端 | React + Vite + TypeScript + 原生 location 路由（无路由框架） |
 | 数据库 | SQLite，线上主库 `/var/lib/sso/sso.db`，启动自动幂等迁移（`Migrations/Tables/*.sql` + `Seeds/*.sql`） |
 | 部署 | `deploy/deploy.ps1`（PowerShell）/ `deploy/deploy.sh`（Git Bash）via SSH/SCP |
 
@@ -139,6 +151,7 @@ git branch -d feature/<简短描述>
 ## 4. 提交前检查清单
 
 - [ ] **已在 Jira `SSO` 看板创建 issue 记录本次改动**；后续补充已追加 comment，未反复改 description（最高优先级）
+- [ ] **开始处理时已把 issue 置为 `In Progress`；部署与线上 UI 测试通过后补 comment 并置 `Done`**（见 0.3）
 - [ ] **涉及 UI 的改动已执行自动 UI 测试，并在 Jira comment 附 test evidence（截图或测试流程）**（见 0.2）
 - [ ] `dotnet build api.csproj` 通过；`npm run build` 通过
 - [ ] 迁移脚本已加入对应 `_Order.txt`，已执行的一次性脚本未改动

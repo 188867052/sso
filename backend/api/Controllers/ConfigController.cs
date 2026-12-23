@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Sso.Api.Data;
 using Sso.Api.Models;
-using Microsoft.EntityFrameworkCore;
 
 namespace Sso.Api.Controllers;
 
@@ -20,17 +20,15 @@ public sealed class ConfigController(AppDbContext db, IConfiguration configurati
         if (targets.Length == 0)
         {
             // 配置未注入时回退到 Clients 表，避免管理台出现「暂无可用的接入系统」。
-            var clients = await db.Clients.AsNoTracking()
-                .Where(x => x.Enabled)
-                .OrderBy(x => x.DisplayName)
-                .ToListAsync(cancellationToken);
-            targets = clients.Select(BuildFallbackTarget)
-                .Where(x => x is not null)
-                .Select(x => x!)
-                .ToArray();
+            var clients = await EnabledClients().ToListAsync(cancellationToken);
+            targets = clients.Select(BuildFallbackTarget).OfType<SsoTargetDto>().ToArray();
         }
         return Ok(new SsoConfigDto(targets));
     }
+
+    private IQueryable<SsoClient> EnabledClients() => db.Clients.AsNoTracking()
+        .Where(x => x.Enabled)
+        .OrderBy(x => x.DisplayName);
 
     private static SsoTargetDto? BuildFallbackTarget(SsoClient client)
     {
@@ -38,11 +36,12 @@ public sealed class ConfigController(AppDbContext db, IConfiguration configurati
             .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var baseUrl = prefixes
             .Select(p => Uri.TryCreate(p, UriKind.Absolute, out var uri) ? uri : null)
-            .Where(u => u is not null && (u.Scheme == "http" || u.Scheme == "https")
+            .OfType<Uri>()
+            .Where(u => (u.Scheme == "http" || u.Scheme == "https")
                 && !string.Equals(u.Host, "localhost", StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(u.Host, "127.0.0.1", StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(u.Host, "::1", StringComparison.OrdinalIgnoreCase))
-            .OrderByDescending(u => !u!.IsDefaultPort)
+            .OrderByDescending(u => !u.IsDefaultPort)
             .FirstOrDefault();
         if (baseUrl is null) return null;
         var root = $"{baseUrl.Scheme}://{baseUrl.Authority}";
@@ -56,9 +55,7 @@ public sealed class ConfigController(AppDbContext db, IConfiguration configurati
     [HttpGet("clients")]
     public async Task<ActionResult<IReadOnlyList<ClientInfo>>> Clients(CancellationToken cancellationToken)
     {
-        var clients = await db.Clients.AsNoTracking()
-            .Where(x => x.Enabled)
-            .OrderBy(x => x.DisplayName)
+        var clients = await EnabledClients()
             .Select(x => new ClientInfo(x.ClientId, x.DisplayName))
             .ToListAsync(cancellationToken);
         return Ok(clients);

@@ -5,6 +5,7 @@ bin/
 obj/
 .vs/
 artifacts/linux-x64/
+artifacts/ui-evidence/
 
 # 本地数据库（含 WAL 旁文件）
 *.db

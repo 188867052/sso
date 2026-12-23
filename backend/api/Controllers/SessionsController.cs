@@ -1,6 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Sso.Api.Services;
@@ -13,18 +11,14 @@ namespace Sso.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/sso/sessions")]
-public sealed class SessionsController(SessionService sessions, IConfiguration configuration) : ControllerBase
+public sealed class SessionsController(SessionService sessions, ClientSecretValidator secrets) : ControllerBase
 {
     [HttpPost("check")]
     [EnableRateLimiting("sso-validate")]
     public async Task<ActionResult<SessionCheckResult>> Check(
         SessionCheckRequest request, CancellationToken cancellationToken)
     {
-        var expectedSecret = configuration[$"Sso:Clients:{request.ClientId}:Secret"];
-        if (string.IsNullOrEmpty(expectedSecret)
-            || !CryptographicOperations.FixedTimeEquals(
-                Encoding.UTF8.GetBytes(expectedSecret),
-                Encoding.UTF8.GetBytes(request.ClientSecret ?? string.Empty)))
+        if (!secrets.IsValid(request.ClientId, request.ClientSecret))
             return Unauthorized(new { message = "客户端密钥无效。" });
 
         var active = await sessions.IsActiveByHashAsync(request.SessionHash ?? string.Empty, cancellationToken);

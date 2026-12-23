@@ -15,8 +15,7 @@ public sealed class AuthController(
     ISsoPasswordHasher hasher,
     SessionService sessions,
     ClientRegistry clients,
-    TicketService tickets,
-    IConfiguration configuration) : ControllerBase
+    TicketService tickets) : ControllerBase
 {
     [HttpPost("login")]
     [EnableRateLimiting("sso-login")]
@@ -41,11 +40,10 @@ public sealed class AuthController(
         // 有目标：签发票据回跳业务系统；无目标：进入 SSO 管理页，由用户自己选系统。
         if (hasTarget)
         {
-            var ticket = await tickets.IssueAsync(
-                request.ClientId!, user.Email, user.DisplayName, request.RedirectUri!,
-                SessionService.HashToken(token), cancellationToken);
-            var redirectUrl = BuildRedirect(request.RedirectUri!, ticket, request.State, request.Next);
-            return Ok(new LoginResult(redirectUrl, user.Email, user.DisplayName, user.IsAdmin));
+            return Ok(await IssueRedirectAsync(
+                request.ClientId!, user.Email, user.DisplayName, user.IsAdmin,
+                request.RedirectUri!, SessionService.HashToken(token),
+                request.State, request.Next, cancellationToken));
         }
 
         return Ok(new LoginResult("/", user.Email, user.DisplayName, user.IsAdmin));
@@ -54,17 +52,11 @@ public sealed class AuthController(
     [HttpGet("session")]
     public async Task<ActionResult<SessionResult>> Session(CancellationToken cancellationToken)
     {
-        var token = Request.Cookies[SessionService.CookieName];
-        if (string.IsNullOrEmpty(token))
-            return Ok(new SessionResult(false, null, null, null));
-
-        var session = await sessions.ValidateAsync(token, cancellationToken);
-        if (session is null)
-            return Ok(new SessionResult(false, null, null, null));
-
-        var user = await db.Users.AsNoTracking()
-            .SingleOrDefaultAsync(x => x.Email == session.Email, cancellationToken);
-        return Ok(new SessionResult(true, session.Email, user?.DisplayName, user?.IsAdmin ?? false));
+        var identity = await sessions.FindActiveWithUserAsync(
+            Request.Cookies[SessionService.CookieName] ?? string.Empty, cancellationToken);
+        return Ok(identity is null
+            ? new SessionResult(false, null, null, null)
+            : new SessionResult(true, identity.Email, identity.DisplayName, identity.IsAdmin));
     }
 
     [HttpPost("logout")]
@@ -93,24 +85,31 @@ public sealed class AuthController(
         if (!await clients.IsAllowedAsync(clientId, redirectUri, cancellationToken))
             return BadRequest(new { message = "接入系统或回跳地址未授权。" });
 
-        var token = Request.Cookies[SessionService.CookieName];
-        var session = string.IsNullOrEmpty(token) ? null : await sessions.ValidateAsync(token, cancellationToken);
-        if (session is null)
+        var identity = await sessions.FindActiveWithUserAsync(
+            Request.Cookies[SessionService.CookieName] ?? string.Empty, cancellationToken);
+        if (identity is null)
             return Ok(new { needLogin = true, clientId, redirectUri, state, next });
+
+        var displayName = identity.DisplayName ?? identity.Email;
 
         // 已登录但用户尚未确认：不要自动换票回跳，让用户明确选择用当前账号登录。
         if (!confirm)
-        {
-            var displayName = await db.Users.AsNoTracking()
-                .Where(user => user.Email == session.Email)
-                .Select(user => user.DisplayName)
-                .FirstOrDefaultAsync(cancellationToken) ?? session.Email;
-            return Ok(new { needLogin = false, needConfirm = true, email = session.Email, displayName });
-        }
+            return Ok(new { needLogin = false, needConfirm = true, email = identity.Email, displayName });
 
+        return Ok(await IssueRedirectAsync(
+            clientId, identity.Email, displayName, identity.IsAdmin,
+            redirectUri, identity.TokenHash, state, next, cancellationToken));
+    }
+
+    /// <summary>签发一次性票据并构造业务系统回跳地址，登录与免密授权共用。</summary>
+    private async Task<LoginResult> IssueRedirectAsync(
+        string clientId, string email, string displayName, bool isAdmin,
+        string redirectUri, string? sessionHash, string? state, string? next,
+        CancellationToken cancellationToken)
+    {
         var ticket = await tickets.IssueAsync(
-            clientId, session.Email, session.Email, redirectUri, session.TokenHash, cancellationToken);
-        return Ok(new LoginResult(BuildRedirect(redirectUri, ticket, state, next), session.Email, session.Email, false));
+            clientId, email, displayName, redirectUri, sessionHash, cancellationToken);
+        return new LoginResult(BuildRedirect(redirectUri, ticket, state, next), email, displayName, isAdmin);
     }
 
     private void AppendCookie(string token)

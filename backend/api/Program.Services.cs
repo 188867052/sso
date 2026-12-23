@@ -17,6 +17,7 @@ public partial class Program
         builder.Services.AddScoped<SessionService>();
         builder.Services.AddScoped<TicketService>();
         builder.Services.AddScoped<ClientRegistry>();
+        builder.Services.AddSingleton<ClientSecretValidator>();
 
         builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
             options.InvalidModelStateResponseFactory = _ =>

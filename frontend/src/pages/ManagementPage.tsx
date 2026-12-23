@@ -1,18 +1,29 @@
-import { useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../api";
+import { buildAuthorizeUrl } from "../auth";
+import type { Session, Target } from "../types";
 
-interface Target {
-  clientId: string;
-  displayName: string;
-  redirectUri: string;
-  homeUrl: string;
+interface TargetCardProps {
+  target: Target;
+  pending: boolean;
+  busy: boolean;
+  onEnter: (target: Target) => void;
 }
 
-interface Session {
-  authenticated: boolean;
-  email: string | null;
-  displayName: string | null;
-}
+/** 隔离目标卡片渲染，输入框/错误态变化时不重渲染其它卡片。 */
+const TargetCard = memo(function TargetCard({ target, pending, busy, onEnter }: TargetCardProps) {
+  return (
+    <button
+      type="button"
+      className="sso-target-card"
+      disabled={busy}
+      onClick={() => onEnter(target)}
+    >
+      <strong>{target.displayName}</strong>
+      <span>{pending ? "正在进入…" : "点击进入"}</span>
+    </button>
+  );
+});
 
 export default function ManagementPage() {
   const [session, setSession] = useState<Session | null>(null);
@@ -21,7 +32,7 @@ export default function ManagementPage() {
   const [pending, setPending] = useState("");
   const [loadingTargets, setLoadingTargets] = useState(true);
 
-  const loadTargets = async () => {
+  const loadTargets = useCallback(async () => {
     setLoadingTargets(true);
     try {
       const result = await apiRequest<{ targets: Target[] }>("/sso/config");
@@ -32,7 +43,7 @@ export default function ManagementPage() {
     } finally {
       setLoadingTargets(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -41,22 +52,25 @@ export default function ManagementPage() {
       .catch(() => { if (active) window.location.replace("/login"); });
     void loadTargets();
     return () => { active = false; };
-  }, []);
+  }, [loadTargets]);
 
-  if (session && !session.authenticated) {
-    window.location.replace("/login");
-    return null;
-  }
+  useEffect(() => {
+    if (session && !session.authenticated) window.location.replace("/login");
+  }, [session]);
 
-  const enter = async (target: Target) => {
+  const enter = useCallback(async (target: Target) => {
     setPending(target.clientId);
     setError("");
     try {
       // 管理台点击即视为用户已确认所选系统，带 confirm=true 直接换票回跳。
       const result = await apiRequest<{ needLogin?: boolean; redirectUrl?: string }>(
-        `/auth/authorize?clientId=${encodeURIComponent(target.clientId)}`
-        + `&redirectUri=${encodeURIComponent(target.redirectUri)}`
-        + `&state=${encodeURIComponent(String(Date.now()))}&next=%2F&confirm=true`
+        buildAuthorizeUrl({
+          clientId: target.clientId,
+          redirectUri: target.redirectUri,
+          state: String(Date.now()),
+          next: "/",
+          confirm: true
+        })
       );
       if (result.needLogin) {
         window.location.replace("/login");
@@ -72,12 +86,12 @@ export default function ManagementPage() {
       setError((err as Error).message);
       setPending("");
     }
-  };
+  }, []);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     // 统一走 SSO 退出页：撤销会话并通知所有接入系统，避免只退出当前系统。
     window.location.assign("/logout?returnUrl=%2Flogin");
-  };
+  }, []);
 
   return (
     <main className="sso-shell">
@@ -93,16 +107,13 @@ export default function ManagementPage() {
 
         <div className="sso-targets">
           {targets.map((target) => (
-            <button
+            <TargetCard
               key={target.clientId}
-              type="button"
-              className="sso-target-card"
-              disabled={!!pending}
-              onClick={() => enter(target)}
-            >
-              <strong>{target.displayName}</strong>
-              <span>{pending === target.clientId ? "正在进入…" : "点击进入"}</span>
-            </button>
+              target={target}
+              pending={pending === target.clientId}
+              busy={!!pending}
+              onEnter={enter}
+            />
           ))}
           {loadingTargets && <p className="sso-target">正在加载接入系统…</p>}
           {!loadingTargets && targets.length === 0 && (

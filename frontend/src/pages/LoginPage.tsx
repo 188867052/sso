@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "../api";
+import { buildAuthorizeUrl } from "../auth";
 
 const ACCOUNT_HINT = "口令均为 123";
 const ACCOUNTS = [
@@ -7,9 +8,24 @@ const ACCOUNTS = [
   { label: "Agent", email: "agent@sso.com", password: "123", hint: "管理员 · 供 Agent 使用" }
 ];
 
-function param(name: string): string {
-  return new URLSearchParams(window.location.search).get(name) ?? "";
+interface AccountButtonProps {
+  account: (typeof ACCOUNTS)[number];
+  onPick: (email: string, password: string) => void;
 }
+
+const AccountButton = memo(function AccountButton({ account, onPick }: AccountButtonProps) {
+  return (
+    <button
+      type="button"
+      className="sso-account"
+      onClick={() => onPick(account.email, account.password)}
+    >
+      <strong>{account.label}</strong>
+      <span>{account.email}</span>
+      <small>{account.hint}</small>
+    </button>
+  );
+});
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -20,10 +36,11 @@ export default function LoginPage() {
   const [confirmInfo, setConfirmInfo] = useState<{ email: string; displayName: string } | null>(null);
 
   // 业务系统发起的 SSO 登录才带目标；直接打开登录页则不带，登录后进入管理页。
-  const clientId = param("clientId");
-  const redirectUri = param("redirectUri");
-  const state = param("state");
-  const next = param("next");
+  const query = useMemo(() => new URLSearchParams(window.location.search), []);
+  const clientId = query.get("clientId") ?? "";
+  const redirectUri = query.get("redirectUri") ?? "";
+  const state = query.get("state") ?? "";
+  const next = query.get("next") ?? "";
 
   // 直接打开登录页时，已登录就进入管理台；业务系统发起的授权保持原流程。
   useEffect(() => {
@@ -52,21 +69,19 @@ export default function LoginPage() {
       email?: string;
       displayName?: string;
       redirectUrl?: string;
-    }>(
-      `/auth/authorize?clientId=${encodeURIComponent(clientId)}&redirectUri=${encodeURIComponent(redirectUri)}`
-      + `&state=${encodeURIComponent(state)}&next=${encodeURIComponent(next)}&confirm=false`
-    ).then((result) => {
-      if (!active) return;
-      if (result.needConfirm && result.email) {
-        setConfirmInfo({ email: result.email, displayName: result.displayName ?? result.email });
+    }>(buildAuthorizeUrl({ clientId, redirectUri, state, next, confirm: false }))
+      .then((result) => {
+        if (!active) return;
+        if (result.needConfirm && result.email) {
+          setConfirmInfo({ email: result.email, displayName: result.displayName ?? result.email });
+          setChecking(false);
+          return;
+        }
+        if (!result.needLogin && result.redirectUrl) window.location.replace(result.redirectUrl);
         setChecking(false);
-        return;
-      }
-      if (!result.needLogin && result.redirectUrl) window.location.replace(result.redirectUrl);
-      setChecking(false);
-    }).catch(() => { if (active) setChecking(false); });
+      }).catch(() => { if (active) setChecking(false); });
     return () => { active = false; };
-  }, [clientId, redirectUri]);
+  }, [clientId, redirectUri, state, next]);
 
   // 用户确认用当前 SSO 账号登录后，才带 confirm=true 换票回跳业务系统。
   const confirmLogin = async () => {
@@ -74,8 +89,7 @@ export default function LoginPage() {
     setError("");
     try {
       const result = await apiRequest<{ needLogin?: boolean; redirectUrl?: string }>(
-        `/auth/authorize?clientId=${encodeURIComponent(clientId)}&redirectUri=${encodeURIComponent(redirectUri)}`
-        + `&state=${encodeURIComponent(state)}&next=${encodeURIComponent(next)}&confirm=true`
+        buildAuthorizeUrl({ clientId, redirectUri, state, next, confirm: true })
       );
       if (result.needLogin || !result.redirectUrl) {
         setConfirmInfo(null);
@@ -105,6 +119,12 @@ export default function LoginPage() {
       setBusy(false);
     }
   };
+
+  const pickAccount = useCallback((pickedEmail: string, pickedPassword: string) => {
+    setEmail(pickedEmail);
+    setPassword(pickedPassword);
+    setError("");
+  }, []);
 
   if (checking) {
     return (
@@ -152,16 +172,7 @@ export default function LoginPage() {
         {!confirmInfo ? <div className="sso-accounts">
           <p className="sso-eyebrow">可用账号（{ACCOUNT_HINT}，点击自动填充）</p>
           {ACCOUNTS.map((account) => (
-            <button
-              key={account.email}
-              type="button"
-              className="sso-account"
-              onClick={() => { setEmail(account.email); setPassword(account.password); setError(""); }}
-            >
-              <strong>{account.label}</strong>
-              <span>{account.email}</span>
-              <small>{account.hint}</small>
-            </button>
+            <AccountButton key={account.email} account={account} onPick={pickAccount} />
           ))}
         </div> : null}
         <p className="sso-note">本服务为自研 SSO（票据 + 一次性校验，无第三方框架）。</p>

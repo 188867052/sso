@@ -1,0 +1,122 @@
+import assert from "node:assert/strict";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { chromium } from "playwright";
+
+const BASE_URL = (process.env.BASE_URL || "http://127.0.0.1:8083").replace(/\/$/, "");
+const EVIDENCE_DIR = process.env.EVIDENCE_DIR
+  || path.resolve(process.cwd(), "../../artifacts/ui-evidence/SSO-12");
+const CHROME_CANDIDATES = [
+  process.env.CHROME_PATH,
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+].filter(Boolean);
+const executablePath = CHROME_CANDIDATES.find((candidate) => existsSync(candidate));
+
+mkdirSync(EVIDENCE_DIR, { recursive: true });
+
+const results = [];
+const pageErrors = [];
+let browser;
+
+async function step(name, fn) {
+  try {
+    await fn();
+    results.push({ name, ok: true });
+    console.log(`[PASS] ${name}`);
+  } catch (error) {
+    results.push({ name, ok: false, error: String(error?.message ?? error) });
+    console.error(`[FAIL] ${name}: ${error?.message ?? error}`);
+    throw error;
+  }
+}
+
+const shot = (name) => path.join(EVIDENCE_DIR, name);
+
+try {
+  browser = await chromium.launch({ headless: true, executablePath });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => {
+    if (page.url().startsWith(BASE_URL)) pageErrors.push(String(error.message ?? error));
+  });
+
+  const config = await fetch(`${BASE_URL}/api/sso/config`).then((res) => res.json());
+  const jiraTarget = config.targets.find((target) => target.clientId === "jira");
+  assert.ok(jiraTarget, "SSO 配置中缺少 jira 目标系统");
+  const jiraOrigin = new URL(jiraTarget.homeUrl).origin;
+
+  await step("1. 登录页点击账号自动填充邮箱与密码", async () => {
+    await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
+    await page.locator(".sso-account").first().click();
+    assert.equal(await page.locator('input[type="email"]').inputValue(), "admin@sso.com");
+    assert.equal(await page.locator('input[type="password"]').inputValue(), "123");
+    await page.screenshot({ path: shot("01-login.png"), fullPage: true });
+  });
+
+  await step("2. 登录进入管理台并显示 jira / quant 目标", async () => {
+    await page.locator(".sso-form .sso-button").click();
+    await page.waitForURL((url) => url.pathname === "/", { timeout: 15000 });
+    await page.locator(".sso-target-card").first().waitFor({ timeout: 10000 });
+    const names = await page.locator(".sso-target-card strong").allTextContents();
+    assert.ok(names.includes("Jira Lite") && names.includes("QuantFold"), `目标列表异常: ${names}`);
+    await page.screenshot({ path: shot("02-management.png"), fullPage: true });
+  });
+
+  await step("3. 管理台点击 Jira Lite 直接签票回跳", async () => {
+    await page.locator(".sso-target-card", { hasText: "Jira Lite" }).click();
+    await page.waitForURL((url) => url.origin === jiraOrigin, { timeout: 20000 });
+    await page.screenshot({ path: shot("03-jira-entry.png"), fullPage: true });
+  });
+
+  await step("4. 全局登出撤销会话并回到登录页", async () => {
+    await page.goto(`${BASE_URL}/logout?returnUrl=%2Flogin`);
+    await page.waitForURL((url) => url.pathname === "/login", { timeout: 25000 });
+    await page.locator(".sso-form").waitFor({ timeout: 10000 });
+    await page.screenshot({ path: shot("04-logout.png"), fullPage: true });
+  });
+
+  await step("5. 登出后访问管理台被重定向到登录页", async () => {
+    await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+    await page.waitForURL((url) => url.pathname === "/login", { timeout: 10000 });
+  });
+
+  await step("6. 已登录访问 /login 自动进入管理台", async () => {
+    await page.locator(".sso-account").first().click();
+    await page.locator(".sso-form .sso-button").click();
+    await page.waitForURL((url) => url.pathname === "/", { timeout: 15000 });
+    await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
+    await page.waitForURL((url) => url.pathname === "/", { timeout: 10000 });
+  });
+
+  await step("7. 业务系统发起登录时二次确认并换票回跳", async () => {
+    const redirectUri = `${jiraOrigin}/api/auth/sso/callback`;
+    const authorizeUrl = `${BASE_URL}/login?clientId=jira`
+      + `&redirectUri=${encodeURIComponent(redirectUri)}&state=e2e&next=%2F`;
+    await page.goto(authorizeUrl, { waitUntil: "networkidle" });
+    await page.locator(".sso-confirm").waitFor({ timeout: 10000 });
+    assert.match(await page.locator(".sso-confirm").innerText(), /检测到你已登录 SSO/);
+    await page.screenshot({ path: shot("05-confirm.png"), fullPage: true });
+    await page.locator(".sso-confirm .sso-button").click();
+    await page.waitForURL((url) => url.origin === jiraOrigin, { timeout: 20000 });
+    await page.screenshot({ path: shot("06-confirm-entry.png"), fullPage: true });
+  });
+
+  assert.deepEqual(pageErrors, [], `SSO 页面脚本错误: ${pageErrors.join("; ")}`);
+} finally {
+  if (browser) await browser.close();
+}
+
+const report = {
+  at: new Date().toISOString(),
+  baseUrl: BASE_URL,
+  evidenceDir: EVIDENCE_DIR,
+  passed: results.filter((item) => item.ok).length,
+  failed: results.filter((item) => !item.ok).length,
+  pageErrors,
+  steps: results,
+  screenshots: ["01-login.png", "02-management.png", "03-jira-entry.png",
+    "04-logout.png", "05-confirm.png", "06-confirm-entry.png"]
+};
+writeFileSync(path.join(EVIDENCE_DIR, "report.json"), JSON.stringify(report, null, 2), "utf8");
+console.log(`\nE2E UI test: ${report.passed}/${results.length} passed, evidence: ${EVIDENCE_DIR}`);

@@ -1,17 +1,19 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
 import LoginPage from "./pages/LoginPage";
 import LogoutPage from "./pages/LogoutPage";
 import ManagementPage from "./pages/ManagementPage";
 
+/** 仅三个静态入口，用原生 location 分发，避免引入完整路由框架。 */
 export default function App() {
-  return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/logout" element={<LogoutPage />} />
-        <Route path="/" element={<ManagementPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
-  );
+  const path = window.location.pathname;
+
+  useEffect(() => {
+    if (path !== "/" && path !== "/login" && path !== "/logout") {
+      window.location.replace("/");
+    }
+  }, [path]);
+
+  if (path === "/login") return <LoginPage />;
+  if (path === "/logout") return <LogoutPage />;
+  return <ManagementPage />;
 }
