@@ -135,6 +135,9 @@ try {
   await step("8. Ledger 图标与 SSO 图标等大且配色与 Ledger 站点一致", async () => {
     await page.goto(`${BASE_URL}/logout?returnUrl=%2Flogin`, { waitUntil: "networkidle" });
     await page.waitForURL((url) => url.pathname === "/login", { timeout: 25000 });
+    await page.locator(".sso-account").first().click();
+    await page.locator(".sso-form .sso-button").click();
+    await page.waitForURL((url) => url.pathname === "/", { timeout: 15000 });
     const ledger = config.targets.find((target) => target.clientId === "ledger");
     assert.ok(ledger, "SSO 配置中缺少 ledger 目标系统");
     const ledgerOrigin = new URL(ledger.homeUrl).origin;
