@@ -162,7 +162,7 @@ try {
     );
     assert.ok((await page.locator(".sso-chain").innerText()).includes(jiraTarget.displayName), "链条未显示目标系统名称");
     // QH-39: 从 Agent Pilot 进入时浏览器 tab 图标与标题使用 Agent Pilot 站点图标
-    assert.equal(await page.locator('link[rel="icon"]').getAttribute("href"), "/target-icons/jira.svg",
+    assert.equal(await page.locator('link[rel="icon"]').getAttribute("href"), "/favicon.svg",
       "从 Agent Pilot 进入时 SSO 页 favicon 不是 Agent Pilot 图标");
     assert.ok((await page.title()).includes(jiraTarget.displayName),
       `从 Agent Pilot 进入时标题未包含 ${jiraTarget.displayName}：${await page.title()}`);
