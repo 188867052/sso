@@ -3,12 +3,12 @@ import type { Target } from "./types";
 
 /** QH-39: 按来源业务系统切换 SSO 登录页的浏览器 tab 图标与标题。 */
 const TARGET_FAVICONS: Record<string, string> = {
-  jira: "/target-icons/jira.svg",
+  jira: "/favicon.svg",
   quant: "/target-icons/quant.svg"
 };
 
 const DEFAULT_TITLE = "统一身份认证 · Agent Pilot";
-const DEFAULT_FAVICON = "/target-icons/jira.svg";
+const DEFAULT_FAVICON = "/favicon.svg";
 
 function iconDataUri(icon: ReturnType<typeof resolveTargetIcon>): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">`
