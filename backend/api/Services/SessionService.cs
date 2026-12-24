@@ -30,9 +30,7 @@ public sealed class SessionService(AppDbContext db, IConfiguration configuration
     {
         var now = DateTime.UtcNow;
         if (ShouldCleanup())
-            await db.Sessions
-                .Where(x => x.ExpiresAtUtc < now || x.RevokedAtUtc != null)
-                .ExecuteDeleteAsync(cancellationToken);
+            await CleanupExpiredAsync(now, cancellationToken);
 
         for (var attempt = 0; attempt < 2; attempt++)
         {
@@ -54,13 +52,17 @@ public sealed class SessionService(AppDbContext db, IConfiguration configuration
             {
                 // 256 位随机值几乎不会碰撞；依赖主键唯一约束兜底，冲突时清理过期记录后重试一次。
                 db.Entry(entity).State = EntityState.Detached;
-                await db.Sessions
-                    .Where(x => x.ExpiresAtUtc < now || x.RevokedAtUtc != null)
-                    .ExecuteDeleteAsync(cancellationToken);
+                await CleanupExpiredAsync(now, cancellationToken);
             }
         }
         throw new InvalidOperationException("无法生成唯一会话令牌。");
     }
+
+    /// <summary>SSO-21: 过期/已撤销会话清理，创建与冲突重试共用。</summary>
+    private Task CleanupExpiredAsync(DateTime now, CancellationToken cancellationToken)
+        => db.Sessions
+            .Where(x => x.ExpiresAtUtc < now || x.RevokedAtUtc != null)
+            .ExecuteDeleteAsync(cancellationToken);
 
     /// <summary>一次 SQL 往返读取有效会话与用户信息，避免控制器先查 Sessions 再查 Users。</summary>
     public async Task<SessionIdentity?> FindActiveWithUserAsync(string token, CancellationToken cancellationToken)

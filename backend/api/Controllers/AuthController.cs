@@ -31,8 +31,11 @@ public sealed class AuthController(
             && !string.IsNullOrWhiteSpace(request.RedirectUri);
 
         // 业务系统发起的登录要先校验目标；直接登录 SSO 则不需要目标。
-        if (hasTarget && !await clients.IsAllowedAsync(request.ClientId!, request.RedirectUri!, cancellationToken))
-            return BadRequest(new { message = "接入系统或回跳地址未授权。" });
+        if (hasTarget)
+        {
+            var invalidTarget = await ValidateTargetAsync(request.ClientId!, request.RedirectUri!, cancellationToken);
+            if (invalidTarget is not null) return invalidTarget;
+        }
 
         var token = await sessions.CreateAsync(user.Email, cancellationToken);
         AppendCookie(token);
@@ -52,8 +55,7 @@ public sealed class AuthController(
     [HttpGet("session")]
     public async Task<ActionResult<SessionResult>> Session(CancellationToken cancellationToken)
     {
-        var identity = await sessions.FindActiveWithUserAsync(
-            Request.Cookies[SessionService.CookieName] ?? string.Empty, cancellationToken);
+        var identity = await sessions.FindActiveWithUserAsync(SessionCookieToken, cancellationToken);
         return Ok(identity is null
             ? new SessionResult(false, null, null, null)
             : new SessionResult(true, identity.Email, identity.DisplayName, identity.IsAdmin));
@@ -62,9 +64,8 @@ public sealed class AuthController(
     [HttpPost("logout")]
     public async Task<IActionResult> Logout(CancellationToken cancellationToken)
     {
-        var token = Request.Cookies[SessionService.CookieName];
-        if (!string.IsNullOrEmpty(token))
-            await sessions.RevokeAsync(token, cancellationToken);
+        if (!string.IsNullOrEmpty(SessionCookieToken))
+            await sessions.RevokeAsync(SessionCookieToken, cancellationToken);
         Response.Cookies.Delete(SessionService.CookieName, new CookieOptions { Path = "/" });
         return Ok(new { ok = true });
     }
@@ -82,11 +83,10 @@ public sealed class AuthController(
         [FromQuery] bool confirm,
         CancellationToken cancellationToken)
     {
-        if (!await clients.IsAllowedAsync(clientId, redirectUri, cancellationToken))
-            return BadRequest(new { message = "接入系统或回跳地址未授权。" });
+        var invalidTarget = await ValidateTargetAsync(clientId, redirectUri, cancellationToken);
+        if (invalidTarget is not null) return invalidTarget;
 
-        var identity = await sessions.FindActiveWithUserAsync(
-            Request.Cookies[SessionService.CookieName] ?? string.Empty, cancellationToken);
+        var identity = await sessions.FindActiveWithUserAsync(SessionCookieToken, cancellationToken);
         if (identity is null)
             return Ok(new { needLogin = true, clientId, redirectUri, state, next });
 
@@ -100,6 +100,15 @@ public sealed class AuthController(
             clientId, identity.Email, displayName, identity.IsAdmin,
             redirectUri, identity.TokenHash, state, next, cancellationToken));
     }
+
+    /// <summary>SSO-21: 登录与免密授权共用的接入系统/回跳地址校验。</summary>
+    private async Task<ActionResult?> ValidateTargetAsync(
+        string clientId, string redirectUri, CancellationToken cancellationToken)
+        => await clients.IsAllowedAsync(clientId, redirectUri, cancellationToken)
+            ? null
+            : BadRequest(new { message = "接入系统或回跳地址未授权。" });
+
+    private string SessionCookieToken => Request.Cookies[SessionService.CookieName] ?? string.Empty;
 
     /// <summary>签发一次性票据并构造业务系统回跳地址，登录与免密授权共用。</summary>
     private async Task<LoginResult> IssueRedirectAsync(

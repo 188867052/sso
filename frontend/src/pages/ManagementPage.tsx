@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../api";
 import { buildAuthorizeUrl } from "../auth";
+import { useActiveEffect } from "../hooks";
 import { resolveTargetIcon } from "../targetIcon";
 import { RobotIcon } from "../components/RobotIcon";
 import type { Session, Target } from "../types";
@@ -61,13 +62,11 @@ export default function ManagementPage() {
     }
   }, []);
 
-  useEffect(() => {
-    let active = true;
+  useActiveEffect((isActive) => {
     apiRequest<Session>("/auth/session")
-      .then((result) => { if (active) setSession(result); })
-      .catch(() => { if (active) window.location.replace("/login"); });
+      .then((result) => { if (isActive()) setSession(result); })
+      .catch(() => { if (isActive()) window.location.replace("/login"); });
     void loadTargets();
-    return () => { active = false; };
   }, [loadTargets]);
 
   useEffect(() => {
