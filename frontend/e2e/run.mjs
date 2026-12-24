@@ -161,6 +161,11 @@ try {
       "二次确认页 jira 目标图标仍渲染文字"
     );
     assert.ok((await page.locator(".sso-chain").innerText()).includes(jiraTarget.displayName), "链条未显示目标系统名称");
+    // QH-39: 从 Agent Pilot 进入时浏览器 tab 图标与标题使用 Agent Pilot 站点图标
+    assert.equal(await page.locator('link[rel="icon"]').getAttribute("href"), "/target-icons/jira.svg",
+      "从 Agent Pilot 进入时 SSO 页 favicon 不是 Agent Pilot 图标");
+    assert.ok((await page.title()).includes(jiraTarget.displayName),
+      `从 Agent Pilot 进入时标题未包含 ${jiraTarget.displayName}：${await page.title()}`);
     const ssoIcon = await page.locator(".sso-chain-icon").first().boundingBox();
     const apIcon = await page.locator(".sso-chain-icon--target").boundingBox();
     assert.equal(apIcon.width, ssoIcon.width, "Agent Pilot 图标宽度与 SSO 图标不一致");
@@ -226,6 +231,11 @@ try {
       + `&redirectUri=${encodeURIComponent(`${quantOrigin}/api/auth/sso/callback`)}&state=e2e-quant&next=%2F`;
     await page.goto(authorizeUrl, { waitUntil: "networkidle" });
     await page.locator(".sso-chain-icon--target").waitFor({ timeout: 10000 });
+    // QH-39: 从 QuantFold 进入时浏览器 tab 图标与标题使用 QuantFold 站点图标
+    assert.equal(await page.locator('link[rel="icon"]').getAttribute("href"), "/target-icons/quant.svg",
+      "从 QuantFold 进入时 SSO 页 favicon 不是 QuantFold 图标");
+    assert.ok((await page.title()).includes(quant.displayName),
+      `从 QuantFold 进入时标题未包含 ${quant.displayName}：${await page.title()}`);
     const readStyle = (selector) => page.locator(selector).first().evaluate((el) => {
       const style = getComputedStyle(el);
       return {
