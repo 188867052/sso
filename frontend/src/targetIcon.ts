@@ -3,16 +3,19 @@ export interface TargetIconStyle {
   gradient: string;
   shadow: string;
   foreground: string;
+  /** AP-125：robot 表示渲染 Agent Pilot 机器人 SVG，不再显示文字图标。 */
+  kind?: "text" | "robot";
 }
 
 /** 各目标图标配色与对应站点 .brand-mark 严格保持一致（含文字颜色）。 */
 const PRESETS: Record<string, TargetIconStyle> = {
-  // Agent Pilot：projectAccentColor("AP") = hsl(295 72% 46%)，白色文字。
+  // Agent Pilot：AP-125 起直接使用项目机器人图标，保留渐变/阴影供无 SVG 场景兜底。
   jira: {
     label: "AP",
     gradient: "hsl(295 72% 46%)",
     shadow: "hsla(295, 72%, 46%, .25)",
-    foreground: "#fff"
+    foreground: "#fff",
+    kind: "robot"
   },
   // QuantFold：--lime = #b6f36b，深色文字 #141a12。
   quant: {
@@ -57,6 +60,8 @@ export function resolveTargetIcon(target: {
   const custom = target.icon?.trim();
   return {
     ...preset,
+    // 配置里显式给了图标文案时按文案渲染，不再用预设的 SVG 图标。
+    kind: custom ? "text" : preset.kind ?? "text",
     label: custom ? custom.slice(0, 3) : preset === DEFAULT_ICON ? initialsOf(target.displayName) : preset.label
   };
 }

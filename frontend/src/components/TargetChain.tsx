@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { resolveTargetIcon } from "../targetIcon";
 import type { Target } from "../types";
+import { RobotIcon } from "./RobotIcon";
 
 interface TargetChainProps {
   /** null 表示未指定目标系统（直接打开登录页），只显示 SSO 图标。 */
@@ -29,11 +30,15 @@ export const TargetChain = memo(function TargetChain({ target }: TargetChainProp
       </div>
       <div className="sso-chain-node">
         <div
-          className="sso-chain-icon sso-chain-icon--target"
-          style={{ background: icon.gradient, color: icon.foreground, boxShadow: `0 8px 20px ${icon.shadow}` }}
+          className={`sso-chain-icon sso-chain-icon--target${icon.kind === "robot" ? " sso-chain-icon--robot" : ""}`}
+          style={
+            icon.kind === "robot"
+              ? undefined
+              : { background: icon.gradient, color: icon.foreground, boxShadow: `0 8px 20px ${icon.shadow}` }
+          }
           data-target-icon={icon.label}
         >
-          {icon.label}
+          {icon.kind === "robot" ? <RobotIcon /> : icon.label}
         </div>
         <span className="sso-chain-label" title={label}>{label}</span>
       </div>

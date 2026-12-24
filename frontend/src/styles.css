@@ -30,6 +30,8 @@ body { margin: 0; background: var(--canvas); color: var(--ink); }
   width: 52px; height: 52px; border-radius: 15px; color: #fff; font-weight: 800;
   font-size: 17px; letter-spacing: .5px; }
 .sso-chain-icon--target { font-size: 17px; }
+/* AP-125：Agent Pilot 目标图标改为项目机器人 SVG，去掉纯色底块，只保留图标本身的圆角渐变。 */
+.sso-chain-icon--robot { background: transparent; box-shadow: none; padding: 0; }
 .sso-chain-label { font-size: 11px; color: var(--ink-soft); font-weight: 600; white-space: nowrap;
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .sso-chain-link { display: flex; align-items: center; padding-top: 14px; }

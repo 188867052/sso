@@ -59,6 +59,17 @@ try {
   assert.ok(jiraTarget, "SSO 配置中缺少 jira 目标系统");
   const jiraOrigin = new URL(jiraTarget.homeUrl).origin;
 
+  await step("0. jira 目标登录页图标为 Agent Pilot 机器人", async () => {
+    const loginUrl = `${BASE_URL}/login?clientId=jira&redirectUri=${encodeURIComponent(`${jiraTarget.homeUrl}/api/auth/sso/callback`)}&state=e2e-ap-125&next=/`;
+    await page.goto(loginUrl, { waitUntil: "networkidle" });
+    await page.locator(".sso-chain-icon--target").waitFor({ timeout: 15000 });
+    const robotCount = await page.locator(".sso-chain-icon--target svg.ap-robot-icon").count();
+    assert.equal(robotCount, 1, "jira 目标图标不是 Agent Pilot 机器人 SVG");
+    const iconText = (await page.locator(".sso-chain-icon--target").innerText()).trim();
+    assert.equal(iconText, "", `jira 目标图标仍渲染文字：${iconText}`);
+    await page.screenshot({ path: shot("00-login-jira-target.png"), fullPage: true });
+  });
+
   await step("1. 登录页点击账号自动填充邮箱与密码", async () => {
     await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
     await page.locator(".sso-account").first().click();
