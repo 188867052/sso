@@ -3,6 +3,7 @@ import { apiRequest } from "../api";
 import { buildAuthorizeUrl } from "../auth";
 import { useActiveEffect } from "../hooks";
 import { TargetChain } from "../components/TargetChain";
+import { applyTargetBrand } from "../documentBrand";
 import type { Target } from "../types";
 
 const ACCOUNT_HINT = "口令均为 123";
@@ -59,6 +60,12 @@ export default function LoginPage() {
         if (isActive()) setTarget({ clientId, displayName: clientId, redirectUri, homeUrl: "" });
       });
   }, [clientId, redirectUri]);
+
+  // QH-39: 按来源业务系统切换浏览器 tab 图标与标题（QuantFold → QF，Agent Pilot → AP 机器人）。
+  useActiveEffect(() => {
+    applyTargetBrand(target);
+    return () => applyTargetBrand(null);
+  }, [target]);
 
   // 直接打开登录页时，已登录就进入管理台；业务系统发起的授权保持原流程。
   useActiveEffect((isActive) => {
