@@ -60,8 +60,8 @@ export function resolveTargetIcon(target: {
   const custom = target.icon?.trim();
   return {
     ...preset,
-    // 配置里显式给了图标文案时按文案渲染，不再用预设的 SVG 图标。
-    kind: custom ? "text" : preset.kind ?? "text",
+    // 机器人预设优先级最高：即使接入系统配置了图标文案，Agent Pilot 也统一显示项目机器人图标。
+    kind: preset.kind === "robot" ? "robot" : "text",
     label: custom ? custom.slice(0, 3) : preset === DEFAULT_ICON ? initialsOf(target.displayName) : preset.label
   };
 }
