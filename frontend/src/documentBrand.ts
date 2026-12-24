@@ -1,10 +1,11 @@
 import { resolveTargetIcon } from "./targetIcon";
 import type { Target } from "./types";
 
-/** QH-39: 按来源业务系统切换 SSO 登录页的浏览器 tab 图标与标题。 */
+/** QH-39 / LEDGER-17: 按来源业务系统切换 SSO 登录页的浏览器 tab 图标与标题。 */
 const TARGET_FAVICONS: Record<string, string> = {
   jira: "/favicon.svg",
-  quant: "/target-icons/quant.svg"
+  quant: "/target-icons/quant.svg",
+  ledger: "/target-icons/ledger.svg"
 };
 
 const DEFAULT_TITLE = "统一身份认证 · Agent Pilot";

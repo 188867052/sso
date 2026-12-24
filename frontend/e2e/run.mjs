@@ -192,6 +192,11 @@ try {
       + `&redirectUri=${encodeURIComponent(`${ledgerOrigin}/api/auth/sso/callback`)}&state=e2e-ledger&next=%2F`;
     await page.goto(authorizeUrl, { waitUntil: "networkidle" });
     await page.locator(".sso-chain-icon--target").waitFor({ timeout: 10000 });
+    // LEDGER-17: 从收支账簿进入时浏览器 tab 图标与标题使用收支账簿站点图标
+    assert.equal(await page.locator('link[rel="icon"]').getAttribute("href"), "/target-icons/ledger.svg",
+      "从收支账簿进入时 SSO 页 favicon 不是收支账簿站点图标");
+    assert.ok((await page.title()).includes(ledger.displayName),
+      `从收支账簿进入时标题未包含 ${ledger.displayName}：${await page.title()}`);
     const ssoIcon = await page.locator(".sso-chain-icon").first().boundingBox();
     const ledgerIcon = await page.locator(".sso-chain-icon--target").boundingBox();
     assert.ok(ssoIcon && ledgerIcon, "图标未渲染");
