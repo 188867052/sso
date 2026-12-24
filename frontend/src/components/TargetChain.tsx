@@ -38,7 +38,7 @@ export const TargetChain = memo(function TargetChain({ target }: TargetChainProp
           }
           data-target-icon={icon.label}
         >
-          {icon.kind === "robot" ? <RobotIcon /> : icon.label}
+          {icon.kind === "robot" ? <RobotIcon size={52} /> : icon.label}
         </div>
         <span className="sso-chain-label" title={label}>{label}</span>
       </div>

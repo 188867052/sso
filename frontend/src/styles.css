@@ -79,6 +79,8 @@ body { margin: 0; background: var(--canvas); color: var(--ink); }
 .sso-target-card:disabled { opacity: .6; cursor: wait; }
 .sso-target-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 40px;
   width: 40px; height: 40px; border-radius: 11px; color: #fff; font-weight: 800; font-size: 14px; letter-spacing: .3px; }
+/* AP-125 返工：管理台 Agent Pilot 卡片同样直接展示机器人 SVG，不叠加纯色底块。 */
+.sso-target-icon--robot { background: transparent; box-shadow: none; padding: 0; }
 .sso-target-meta { display: grid; gap: 4px; }
 .sso-target-card strong { font-size: 16px; }
 .sso-target-meta span { font-size: 12px; color: var(--ink-soft); }
