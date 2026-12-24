@@ -206,6 +206,25 @@ try {
     await page.screenshot({ path: shot("10-quant-entry.png"), fullPage: true });
   });
 
+  await step("10. 从 Agent Pilot 退出登录必须撤销 SSO 会话且不出现二次确认", async () => {
+    await page.goto(`${BASE_URL}/logout?returnUrl=%2Flogin`, { waitUntil: "networkidle" });
+    await page.waitForURL((url) => url.pathname === "/login", { timeout: 25000 });
+    await page.locator(".sso-account").first().click();
+    await page.locator(".sso-form .sso-button").click();
+    await page.waitForURL((url) => url.pathname === "/", { timeout: 15000 });
+    await page.locator(".sso-target-card", { hasText: "Agent Pilot" }).click();
+    await page.waitForURL((url) => url.origin === jiraOrigin, { timeout: 20000 });
+    await waitForClientApp(page);
+
+    await page.getByRole("button", { name: /退出/ }).first().click();
+    await page.waitForURL((url) => url.pathname === "/login" && url.search.includes("clientId=jira"), { timeout: 25000 });
+    await page.locator(".sso-form").waitFor({ timeout: 10000 });
+    assert.equal(await page.locator(".sso-confirm").count(), 0, "登出后仍显示「检测到你已登录 SSO」二次确认页");
+    const session = await page.evaluate(() => fetch("/api/auth/session").then((res) => res.json()));
+    assert.equal(session.authenticated, false, "登出后 SSO 会话仍有效");
+    await page.screenshot({ path: shot("11-ap-logout-no-confirm.png"), fullPage: true });
+  });
+
   assert.deepEqual(pageErrors, [], `SSO 页面脚本错误: ${pageErrors.join("; ")}`);
 } finally {
   if (browser) await browser.close();
@@ -221,7 +240,7 @@ const report = {
   steps: results,
   screenshots: ["01-login.png", "02-management.png", "03-jira-entry.png",
     "04-logout.png", "05-confirm.png", "06-confirm-entry.png", "07-ledger-confirm.png",
-    "08-ledger-entry.png", "09-quant-confirm.png", "10-quant-entry.png"]
+    "08-ledger-entry.png", "09-quant-confirm.png", "10-quant-entry.png", "11-ap-logout-no-confirm.png"]
 };
 writeFileSync(path.join(EVIDENCE_DIR, "report.json"), JSON.stringify(report, null, 2), "utf8");
 console.log(`\nE2E UI test: ${report.passed}/${results.length} passed, evidence: ${EVIDENCE_DIR}`);
