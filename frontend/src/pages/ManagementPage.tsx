@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../api";
 import { buildAuthorizeUrl } from "../auth";
 import { resolveTargetIcon } from "../targetIcon";
+import { RobotIcon } from "../components/RobotIcon";
 import type { Session, Target } from "../types";
 
 interface TargetCardProps {
@@ -22,11 +23,15 @@ const TargetCard = memo(function TargetCard({ target, pending, busy, onEnter }: 
       onClick={() => onEnter(target)}
     >
       <span
-        className="sso-target-icon"
-        style={{ background: icon.gradient, color: icon.foreground, boxShadow: `0 6px 14px ${icon.shadow}` }}
+        className={`sso-target-icon${icon.kind === "robot" ? " sso-target-icon--robot" : ""}`}
+        style={
+          icon.kind === "robot"
+            ? undefined
+            : { background: icon.gradient, color: icon.foreground, boxShadow: `0 6px 14px ${icon.shadow}` }
+        }
         aria-hidden="true"
       >
-        {icon.label}
+        {icon.kind === "robot" ? <RobotIcon size={40} /> : icon.label}
       </span>
       <span className="sso-target-meta">
         <strong>{target.displayName}</strong>

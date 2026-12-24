@@ -67,6 +67,20 @@ try {
     assert.equal(robotCount, 1, "jira 目标图标不是 Agent Pilot 机器人 SVG");
     const iconText = (await page.locator(".sso-chain-icon--target").innerText()).trim();
     assert.equal(iconText, "", `jira 目标图标仍渲染文字：${iconText}`);
+    // AP-125 返工：SSO 图标与 Agent Pilot 图标必须等大（此前机器人只画了 34px，比 SSO 小一圈）。
+    const ssoIconBox = await page.locator(".sso-chain-icon").first().boundingBox();
+    const apIconBox = await page.locator(".sso-chain-icon--target").boundingBox();
+    const robotBox = await page.locator(".sso-chain-icon--target svg.ap-robot-icon").boundingBox();
+    assert.equal(apIconBox.width, ssoIconBox.width, `Agent Pilot 图标宽度 ${apIconBox.width} 与 SSO ${ssoIconBox.width} 不一致`);
+    assert.equal(apIconBox.height, ssoIconBox.height, `Agent Pilot 图标高度 ${apIconBox.height} 与 SSO ${ssoIconBox.height} 不一致`);
+    assert.equal(robotBox.width, ssoIconBox.width, `机器人 SVG 实际宽度 ${robotBox.width} 未铺满图标框 ${ssoIconBox.width}`);
+    // 浏览器 tab 标题按 AP-125 返工要求改为带 Agent Pilot 品牌。
+    assert.equal(await page.title(), "统一身份认证 · Agent Pilot", `浏览器 tab 标题异常：${await page.title()}`);
+    const faviconHref = await page.locator('link[rel="icon"]').first().getAttribute("href");
+    assert.equal(faviconHref, "/favicon.svg", "缺少机器人 favicon 声明");
+    const faviconStatus = await page.evaluate(
+      () => fetch("/favicon.svg").then((res) => res.status));
+    assert.equal(faviconStatus, 200, `favicon.svg 不可访问：${faviconStatus}`);
     await page.screenshot({ path: shot("00-login-jira-target.png"), fullPage: true });
   });
 
@@ -86,7 +100,17 @@ try {
     assert.deepEqual(names, config.targets.map((item) => item.displayName), `目标列表异常: ${names}`);
     const icons = await page.locator(".sso-target-icon").allTextContents();
     // 管理台图标按接入系统配置的 icon 文案渲染，线上 quant 配置为「QF」。
-    assert.ok(icons.includes("AP") && icons.includes("QF"), `目标图标异常: ${icons}`);
+    assert.ok(icons.includes("QF"), `目标图标异常: ${icons}`);
+    // AP-125 返工：管理台的 Agent Pilot 卡片同样展示机器人 SVG，不再显示「AP」文字。
+    const apCard = page.locator(".sso-target-card", { hasText: "Agent Pilot" });
+    assert.equal(await apCard.locator(".sso-target-icon svg.ap-robot-icon").count(), 1,
+      "管理台 Agent Pilot 卡片图标不是机器人 SVG");
+    assert.equal((await apCard.locator(".sso-target-icon").innerText()).trim(), "",
+      "管理台 Agent Pilot 卡片仍渲染文字图标");
+    const apCardIcon = await apCard.locator(".sso-target-icon").boundingBox();
+    const otherIcon = await page.locator(".sso-target-card", { hasText: "QuantFold" }).locator(".sso-target-icon").boundingBox();
+    assert.equal(apCardIcon.width, otherIcon.width, "管理台卡片图标宽度不一致");
+    assert.equal(apCardIcon.height, otherIcon.height, "管理台卡片图标高度不一致");
     await page.screenshot({ path: shot("02-management.png"), fullPage: true });
   });
 
