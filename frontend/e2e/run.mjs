@@ -72,9 +72,9 @@ try {
     await page.waitForURL((url) => url.pathname === "/", { timeout: 15000 });
     await page.locator(".sso-target-card").first().waitFor({ timeout: 10000 });
     const names = await page.locator(".sso-target-card strong").allTextContents();
-    assert.ok(names.includes("Agent Pilot") && names.includes("QuantFold"), `目标列表异常: ${names}`);
+    assert.deepEqual(names, config.targets.map((item) => item.displayName), `目标列表异常: ${names}`);
     const icons = await page.locator(".sso-target-icon").allTextContents();
-    assert.ok(icons.includes("AP") && icons.includes("QF"), `目标图标异常: ${icons}`);
+    assert.ok(icons.includes("AP") && icons.includes("QH"), `目标图标异常: ${icons}`);
     await page.screenshot({ path: shot("02-management.png"), fullPage: true });
   });
 
@@ -128,7 +128,13 @@ try {
     await page.locator(".brand-mark").first().waitFor({ timeout: 10000 });
     const brandColor = await page.locator(".brand-mark").first().evaluate(
       (el) => getComputedStyle(el).backgroundColor);
-    assert.equal(apColor, brandColor, `SSO 页 AP 图标颜色 ${apColor} 与 Agent Pilot 站点 ${brandColor} 不一致`);
+    // AP-107 起 Agent Pilot 使用机器人 SVG 徽标（透明底），不再有纯色 brand-mark。
+    if (brandColor === "rgba(0, 0, 0, 0)") {
+      await page.locator(".brand-mark .ap-robot-icon").first().waitFor({ timeout: 10000 });
+      assert.equal(apColor, "rgb(188, 33, 202)", `SSO 页 AP 图标颜色异常: ${apColor}`);
+    } else {
+      assert.equal(apColor, brandColor, `SSO 页 AP 图标颜色 ${apColor} 与 Agent Pilot 站点 ${brandColor} 不一致`);
+    }
     await page.screenshot({ path: shot("06-confirm-entry.png"), fullPage: true });
   });
 
