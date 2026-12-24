@@ -1,6 +1,7 @@
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { apiRequest } from "../api";
 import { buildAuthorizeUrl } from "../auth";
+import { useActiveEffect } from "../hooks";
 import { TargetChain } from "../components/TargetChain";
 import type { Target } from "../types";
 
@@ -46,42 +47,37 @@ export default function LoginPage() {
   const next = query.get("next") ?? "";
 
   // 业务系统发起的授权：读取目标系统信息，用于展示「SSO 🔗 目标系统」图标链。
-  useEffect(() => {
+  useActiveEffect((isActive) => {
     if (!clientId) return;
-    let active = true;
     apiRequest<{ targets: Target[] }>("/sso/config")
       .then((result) => {
-        if (!active) return;
+        if (!isActive()) return;
         const matched = (result.targets ?? []).find((item) => item.clientId === clientId);
         setTarget(matched ?? { clientId, displayName: clientId, redirectUri, homeUrl: "" });
       })
       .catch(() => {
-        if (active) setTarget({ clientId, displayName: clientId, redirectUri, homeUrl: "" });
+        if (isActive()) setTarget({ clientId, displayName: clientId, redirectUri, homeUrl: "" });
       });
-    return () => { active = false; };
   }, [clientId, redirectUri]);
 
   // 直接打开登录页时，已登录就进入管理台；业务系统发起的授权保持原流程。
-  useEffect(() => {
+  useActiveEffect((isActive) => {
     if (clientId || redirectUri) {
       setChecking(false);
       return;
     }
-    let active = true;
     apiRequest<{ authenticated: boolean }>("/auth/session")
       .then((result) => {
-        if (!active) return;
+        if (!isActive()) return;
         if (result.authenticated) window.location.replace("/");
         else setChecking(false);
       })
-      .catch(() => { if (active) setChecking(false); });
-    return () => { active = false; };
+      .catch(() => { if (isActive()) setChecking(false); });
   }, [clientId, redirectUri]);
 
   // 业务系统入口：已有会话则免密换票回跳；直接登录不走这里。
-  useEffect(() => {
+  useActiveEffect((isActive) => {
     if (!clientId || !redirectUri) return;
-    let active = true;
     apiRequest<{
       needLogin: boolean;
       needConfirm?: boolean;
@@ -90,7 +86,7 @@ export default function LoginPage() {
       redirectUrl?: string;
     }>(buildAuthorizeUrl({ clientId, redirectUri, state, next, confirm: false }))
       .then((result) => {
-        if (!active) return;
+        if (!isActive()) return;
         if (result.needConfirm && result.email) {
           setConfirmInfo({ email: result.email, displayName: result.displayName ?? result.email });
           setChecking(false);
@@ -98,8 +94,7 @@ export default function LoginPage() {
         }
         if (!result.needLogin && result.redirectUrl) window.location.replace(result.redirectUrl);
         setChecking(false);
-      }).catch(() => { if (active) setChecking(false); });
-    return () => { active = false; };
+      }).catch(() => { if (isActive()) setChecking(false); });
   }, [clientId, redirectUri, state, next]);
 
   // 用户确认用当前 SSO 账号登录后，才带 confirm=true 换票回跳业务系统。
