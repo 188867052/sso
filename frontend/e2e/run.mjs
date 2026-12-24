@@ -85,7 +85,8 @@ try {
     const names = await page.locator(".sso-target-card strong").allTextContents();
     assert.deepEqual(names, config.targets.map((item) => item.displayName), `目标列表异常: ${names}`);
     const icons = await page.locator(".sso-target-icon").allTextContents();
-    assert.ok(icons.includes("AP") && icons.includes("QH"), `目标图标异常: ${icons}`);
+    // 管理台图标按接入系统配置的 icon 文案渲染，线上 quant 配置为「QF」。
+    assert.ok(icons.includes("AP") && icons.includes("QF"), `目标图标异常: ${icons}`);
     await page.screenshot({ path: shot("02-management.png"), fullPage: true });
   });
 
@@ -124,28 +125,28 @@ try {
     await page.locator(".sso-confirm").waitFor({ timeout: 10000 });
     assert.match(await page.locator(".sso-confirm").innerText(), /检测到你已登录 SSO/);
     await page.locator(".sso-chain-icon--target").waitFor({ timeout: 10000 });
-    assert.equal(await page.locator(".sso-chain-icon--target").innerText(), "AP");
+    // AP-125 起目标图标是 Agent Pilot 机器人 SVG，不再渲染「AP」文字。
+    assert.equal(
+      await page.locator(".sso-chain-icon--target svg.ap-robot-icon").count(),
+      1,
+      "二次确认页 jira 目标图标不是机器人 SVG"
+    );
+    assert.equal(
+      (await page.locator(".sso-chain-icon--target").innerText()).trim(),
+      "",
+      "二次确认页 jira 目标图标仍渲染文字"
+    );
     assert.ok((await page.locator(".sso-chain").innerText()).includes(jiraTarget.displayName), "链条未显示目标系统名称");
     const ssoIcon = await page.locator(".sso-chain-icon").first().boundingBox();
     const apIcon = await page.locator(".sso-chain-icon--target").boundingBox();
     assert.equal(apIcon.width, ssoIcon.width, "Agent Pilot 图标宽度与 SSO 图标不一致");
     assert.equal(apIcon.height, ssoIcon.height, "Agent Pilot 图标高度与 SSO 图标不一致");
-    const apColor = await page.locator(".sso-chain-icon--target").evaluate(
-      (el) => getComputedStyle(el).backgroundColor);
     await page.screenshot({ path: shot("05-confirm.png"), fullPage: true });
     await page.locator(".sso-confirm .sso-button").click();
     await page.waitForURL((url) => url.origin === jiraOrigin, { timeout: 20000 });
     await waitForClientApp(page);
-    await page.locator(".brand-mark").first().waitFor({ timeout: 10000 });
-    const brandColor = await page.locator(".brand-mark").first().evaluate(
-      (el) => getComputedStyle(el).backgroundColor);
-    // AP-107 起 Agent Pilot 使用机器人 SVG 徽标（透明底），不再有纯色 brand-mark。
-    if (brandColor === "rgba(0, 0, 0, 0)") {
-      await page.locator(".brand-mark .ap-robot-icon").first().waitFor({ timeout: 10000 });
-      assert.equal(apColor, "rgb(188, 33, 202)", `SSO 页 AP 图标颜色异常: ${apColor}`);
-    } else {
-      assert.equal(apColor, brandColor, `SSO 页 AP 图标颜色 ${apColor} 与 Agent Pilot 站点 ${brandColor} 不一致`);
-    }
+    // AP-107 起 Agent Pilot 站点品牌徽标也是机器人 SVG，与 SSO 登录页保持同款图标。
+    await page.locator(".brand-mark .ap-robot-icon").first().waitFor({ timeout: 10000 });
     await page.screenshot({ path: shot("06-confirm-entry.png"), fullPage: true });
   });
 
