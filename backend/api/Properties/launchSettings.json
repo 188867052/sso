@@ -8,7 +8,7 @@
       "applicationUrl": "http://localhost:5083",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
-        "ConnectionStrings__Default": "Data Source=sso.db"
+        "ConnectionStrings__Default": "Server=localhost;Database=sso;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True"
       }
     }
   }
