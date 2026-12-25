@@ -1,1 +1,2 @@
 # 一次性脚本（执行后锁定校验和）
+SSO-AP215-domain-prefix.sql
