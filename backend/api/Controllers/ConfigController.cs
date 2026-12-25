@@ -23,7 +23,10 @@ public sealed class ConfigController(AppDbContext db, IConfiguration configurati
             var clients = await EnabledClients().ToListAsync(cancellationToken);
             targets = clients.Select(BuildFallbackTarget).OfType<SsoTargetDto>().ToArray();
         }
-        return Ok(new SsoConfigDto(targets));
+        // AP-226：站点切换器需要的展示元数据也由 SSO 统一下发（图标与说明）。
+        var site = configuration.GetSection("Sso:Site").Get<SsoSiteDto>()
+            ?? new SsoSiteDto("sso", "统一身份认证", "SSO 登录与管理", "SSO");
+        return Ok(new SsoConfigDto(targets, site));
     }
 
     private IQueryable<SsoClient> EnabledClients() => db.Clients.AsNoTracking()
@@ -69,6 +72,14 @@ public sealed record SsoTargetDto(
     string DisplayName,
     string RedirectUri,
     string HomeUrl,
-    string? Icon = null);
+    string? Icon = null,
+    string? Description = null);
 
-public sealed record SsoConfigDto(IReadOnlyList<SsoTargetDto> Targets);
+/// <summary>SSO 自身在切换器里的展示元数据（客户端列表不登记 SSO 自己）。</summary>
+public sealed record SsoSiteDto(
+    string ClientId,
+    string DisplayName,
+    string Description,
+    string Icon);
+
+public sealed record SsoConfigDto(IReadOnlyList<SsoTargetDto> Targets, SsoSiteDto? Site = null);
