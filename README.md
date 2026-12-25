@@ -4,7 +4,7 @@
 
 | 服务 | 端口 | systemd | 数据库 |
 |---|---|---|---|
-| SSO | 8083 | `sso.service` | `/var/lib/sso/sso.db` |
+| SSO | 8083 | `sso.service` | SQL Server（库 `sso`） |
 | QuantFold | 8080 | `qdcdata.service` | `/var/lib/qdcdata/qdcdata.db` |
 | Agent Pilot | 8082 | `jira.service` | `/var/lib/jira/jira.db` |
 
@@ -43,7 +43,7 @@
 
 ## 技术栈
 
-ASP.NET Core .NET 10 + SQLite（EF Core）+ React/Vite/TypeScript。认证协议自己实现，无 IdentityServer / OpenIddict / Casbin 等第三方认证框架。
+ASP.NET Core .NET 10 + SQL Server / MSSQL（EF Core）+ React/Vite/TypeScript。认证协议自己实现，无 IdentityServer / OpenIddict / Casbin 等第三方认证框架。
 
 ## 登录流程
 

@@ -9,9 +9,9 @@ public partial class Program
 {
     private static void ConfigureServices(WebApplicationBuilder builder)
     {
+        // SSO-MSSQL：数据库统一使用 SQL Server。
         builder.Services.AddDbContext<AppDbContext>(options =>
-            options.UseSqlite(builder.Configuration.GetConnectionString("Default"))
-                .AddInterceptors(new SqliteConnectionPragmaInterceptor()));
+            options.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
 
         builder.Services.AddScoped<ISsoPasswordHasher, SsoPasswordHasher>();
         builder.Services.AddScoped<SessionService>();

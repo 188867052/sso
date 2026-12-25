@@ -144,19 +144,20 @@ public static class MigrationRunner
         string status, long elapsed, string? reason, string? error, CancellationToken cancellationToken)
     {
         using var command = connection.CreateCommand();
+        // 参数用 @ 前缀：SQL Server 仅支持 @，SQLite 同时支持 @/$，两种 provider 通用。
         command.CommandText = $"""
             INSERT INTO [{LogTable}] ([BatchId],[ScriptType],[ScriptName],[Checksum],[Status],[ElapsedMs],[Reason],[Error],[ExecutedAtUtc])
-            VALUES ($batch,$type,$name,$checksum,$status,$elapsed,$reason,$error,$at);
+            VALUES (@batch,@type,@name,@checksum,@status,@elapsed,@reason,@error,@at);
             """;
-        AddParameter(command, "$batch", batchId);
-        AddParameter(command, "$type", type);
-        AddParameter(command, "$name", name);
-        AddParameter(command, "$checksum", checksum);
-        AddParameter(command, "$status", status);
-        AddParameter(command, "$elapsed", elapsed);
-        AddParameter(command, "$reason", (object?)reason ?? DBNull.Value);
-        AddParameter(command, "$error", (object?)error ?? DBNull.Value);
-        AddParameter(command, "$at", DateTime.UtcNow.ToString("O"));
+        AddParameter(command, "@batch", batchId);
+        AddParameter(command, "@type", type);
+        AddParameter(command, "@name", name);
+        AddParameter(command, "@checksum", checksum);
+        AddParameter(command, "@status", status);
+        AddParameter(command, "@elapsed", elapsed);
+        AddParameter(command, "@reason", (object?)reason ?? DBNull.Value);
+        AddParameter(command, "@error", (object?)error ?? DBNull.Value);
+        AddParameter(command, "@at", DateTime.UtcNow.ToString("O"));
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 

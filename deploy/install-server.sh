@@ -71,12 +71,13 @@ if [[ ! -f /etc/sso/sso.env ]]; then
     umask 077
     cat > /etc/sso/sso.env <<EOF
 ASPNETCORE_ENVIRONMENT=Production
-ConnectionStrings__Default=Data Source=/var/lib/sso/sso.db;Pooling=True;Default Timeout=30
+ConnectionStrings__Default=Server=localhost;Database=sso;User Id=sa;Password=CHANGE_ME_SA_PASSWORD;TrustServerCertificate=True;MultipleActiveResultSets=True
 Sso__Clients__jira__Secret=$jira_secret
 Sso__Clients__quant__Secret=$quant_secret
 EOF
     chmod 0600 /etc/sso/sso.env
     echo "Generated client secrets in /etc/sso/sso.env — copy each into the matching app env file." >&2
+    echo "WARNING: replace CHANGE_ME_SA_PASSWORD with the real SQL Server sa password before starting sso.service." >&2
 fi
 
 install -m 0644 /tmp/sso.service /etc/systemd/system/sso.service
@@ -135,4 +136,4 @@ fi
 
 echo "Deployment ready: http://$(hostname -I | awk '{print $1}'):${http_port}"
 echo "API health: http://127.0.0.1:${http_port}/api/health"
-echo "SQLite data: /var/lib/sso/sso.db"
+echo "Database: SQL Server (ConnectionStrings__Default in /etc/sso/sso.env)"

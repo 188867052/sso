@@ -126,7 +126,7 @@ SSO 看板工作流共 5 列：`Draft`（草稿）→ `To Do`（待办）→ `In
 
 ## 1. 项目概览
 
-自研单点登录服务（票据 + 一次性校验，无第三方认证框架）。ASP.NET Core .NET 10 + SQLite + React/Vite/TypeScript。
+自研单点登录服务（票据 + 一次性校验，无第三方认证框架）。ASP.NET Core .NET 10 + SQL Server（MSSQL）+ React/Vite/TypeScript。
 
 - 线上地址：<http://122.51.32.81:8083>（systemd 服务 `sso.service`，端口 8083）
 - 本仓库路径：`D:\repos\sso`
@@ -136,9 +136,9 @@ SSO 看板工作流共 5 列：`Draft`（草稿）→ `To Do`（待办）→ `In
 
 | 层 | 技术 |
 |---|---|
-| 后端 | .NET 10 / ASP.NET Core Web API / EF Core / SQLite |
+| 后端 | .NET 10 / ASP.NET Core Web API / EF Core / SQL Server |
 | 前端 | React + Vite + TypeScript + 原生 location 路由（无路由框架） |
-| 数据库 | SQLite，线上主库 `/var/lib/sso/sso.db`，启动自动幂等迁移（`Migrations/Tables/*.sql` + `Seeds/*.sql`） |
+| 数据库 | SQL Server（MSSQL，库名 `sso`），启动自动幂等迁移（`Migrations/Tables/*.sql` + `Seeds/*.sql`） |
 | 部署 | `deploy/deploy.ps1`（PowerShell）/ `deploy/deploy.sh`（Git Bash）via SSH/SCP |
 
 - 登录：`POST /api/auth/login` → HttpOnly 会话 Cookie + 一次性 ticket（120s，绑定 clientId + redirectUri）。
