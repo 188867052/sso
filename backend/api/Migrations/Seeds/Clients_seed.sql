@@ -4,8 +4,8 @@
 -- 云地址统一为天翼云 IP 117.62.207.234（原腾讯云 122.51.32.81 与 agentpilot.ink 域名已移除，见 once 迁移脚本）。
 -- SSO-28：追加 https 加密入口前缀（nginx 8480/8481/8482/8485/8488 → 对应 http 端口）。
 INSERT INTO [Clients] ([ClientId], [DisplayName], [AllowedRedirectPrefixes], [Enabled])
-SELECT N'agent-pilot', N'Agent Pilot', N'http://localhost:5082|http://localhost:5174|http://127.0.0.1:8082|http://117.62.207.234:8082|http://117.62.207.234|https://117.62.207.234:8482', 1
-WHERE NOT EXISTS (SELECT 1 FROM [Clients] WHERE [ClientId] = N'agent-pilot');
+SELECT N'agentpilot', N'Agent Pilot', N'http://localhost:5082|http://localhost:5174|http://127.0.0.1:8082|http://117.62.207.234:8082|http://117.62.207.234|https://117.62.207.234:8482', 1
+WHERE NOT EXISTS (SELECT 1 FROM [Clients] WHERE [ClientId] = N'agentpilot');
 
 INSERT INTO [Clients] ([ClientId], [DisplayName], [AllowedRedirectPrefixes], [Enabled])
 SELECT N'quant', N'QuantHub', N'http://localhost:5081|http://localhost:5173|http://127.0.0.1:8080|http://117.62.207.234:8080|http://117.62.207.234|https://117.62.207.234:8480', 1
