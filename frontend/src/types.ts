@@ -4,7 +4,7 @@ export interface Target {
   displayName: string;
   redirectUri: string;
   homeUrl: string;
-  /** 可选的短图标文案（如 AP / QF）；未提供时按 clientId 或名称自动推导。 */
+  /** 可选的短图标文案（如 AP / QH）；未提供时按 clientId 或名称自动推导。 */
   icon?: string | null;
 }
 
