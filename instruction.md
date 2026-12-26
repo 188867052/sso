@@ -102,7 +102,7 @@ git branch -d feature/<简短描述>
 **适用范围**：任何涉及前端、页面、交互、路由、样式或登录 / SSO 跳转的改动（包括仅改配置但影响界面的情况）。禁止只靠手动点击或肉眼检查代替自动化 UI 测试。
 
 **自动 UI 测试要求**：
-- 必须使用浏览器自动化（推荐 Playwright）编写并运行可重复的端到端用例，覆盖本次改动的关键路径与相关回归路径（例如：登录 → 管理台选择系统 → 签票回跳 Agent Pilot / QuantFold → 全局登出）。
+- 必须使用浏览器自动化（推荐 Playwright）编写并运行可重复的端到端用例，覆盖本次改动的关键路径与相关回归路径（例如：登录 → 管理台选择系统 → 签票回跳 Agent Pilot / QuantHub → 全局登出）。
 - 必须在**部署后针对线上地址**执行；本地通过不能替代线上复测。若仓库尚无 UI 测试框架，改动时一并补齐（`e2e/` 用例 + `npm run test:e2e` 脚本），不得以此为由跳过。
 - 同时运行 `npm run typecheck`、`npm run build` 与 `dotnet build`，把命令与通过结果记入 Jira comment。
 
@@ -144,7 +144,7 @@ SSO 看板工作流共 5 列：`Draft`（草稿）→ `To Do`（待办）→ `In
 - 登录：`POST /api/auth/login` → HttpOnly 会话 Cookie + 一次性 ticket（120s，绑定 clientId + redirectUri）。
 - 换票：业务系统后端 `POST /api/sso/tickets/validate`（clientSecret 校验、票据一次性消费）。
 - 授权免密：`GET /api/auth/authorize`（已有 SSO 会话直接签发票据回跳业务系统）。
-- 门户模式：直接打开 `/login` 登录后进入管理台 `/`，在管理台选择进入 Agent Pilot / QuantFold；业务系统发起的 SSO 登录仍回跳对应系统。
+- 门户模式：直接打开 `/login` 登录后进入管理台 `/`，在管理台选择进入 Agent Pilot / QuantHub；业务系统发起的 SSO 登录仍回跳对应系统。
 - 接入系统：`Clients` 表 + `Sso:Clients` 配置，AllowedRedirectPrefixes 用 `|` 分隔，防开放重定向。
 
 ## 3. 前端约定

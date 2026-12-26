@@ -61,7 +61,7 @@ export default function LoginPage() {
       });
   }, [clientId, redirectUri]);
 
-  // QH-39: 按来源业务系统切换浏览器 tab 图标与标题（QuantFold → QF，Agent Pilot → AP 机器人）。
+  // QH-39: 按来源业务系统切换浏览器 tab 图标与标题（QuantHub → QH，Agent Pilot → AP 机器人）。
   useActiveEffect(() => {
     applyTargetBrand(target);
     return () => applyTargetBrand(null);

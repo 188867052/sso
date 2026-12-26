@@ -17,9 +17,9 @@ const PRESETS: Record<string, TargetIconStyle> = {
     foreground: "#fff",
     kind: "robot"
   },
-  // QuantFold：--lime = #b6f36b，深色文字 #141a12。
+  // QuantHub：--lime = #b6f36b，深色文字 #141a12。
   quant: {
-    label: "QF",
+    label: "QH",
     gradient: "#b6f36b",
     shadow: "rgba(182, 243, 107, .25)",
     foreground: "#141a12"

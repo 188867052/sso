@@ -99,8 +99,8 @@ try {
     const names = await page.locator(".sso-target-card strong").allTextContents();
     assert.deepEqual(names, config.targets.map((item) => item.displayName), `目标列表异常: ${names}`);
     const icons = await page.locator(".sso-target-icon").allTextContents();
-    // 管理台图标按接入系统配置的 icon 文案渲染，线上 quant 配置为「QF」。
-    assert.ok(icons.includes("QF"), `目标图标异常: ${icons}`);
+    // 管理台图标按接入系统配置的 icon 文案渲染，线上 quant 配置为「QH」。
+    assert.ok(icons.includes("QH"), `目标图标异常: ${icons}`);
     // AP-125 返工：管理台的 Agent Pilot 卡片同样展示机器人 SVG，不再显示「AP」文字。
     const apCard = page.locator(".sso-target-card", { hasText: "Agent Pilot" });
     assert.equal(await apCard.locator(".sso-target-icon svg.ap-robot-icon").count(), 1,
@@ -108,7 +108,7 @@ try {
     assert.equal((await apCard.locator(".sso-target-icon").innerText()).trim(), "",
       "管理台 Agent Pilot 卡片仍渲染文字图标");
     const apCardIcon = await apCard.locator(".sso-target-icon").boundingBox();
-    const otherIcon = await page.locator(".sso-target-card", { hasText: "QuantFold" }).locator(".sso-target-icon").boundingBox();
+    const otherIcon = await page.locator(".sso-target-card", { hasText: "QuantHub" }).locator(".sso-target-icon").boundingBox();
     assert.equal(apCardIcon.width, otherIcon.width, "管理台卡片图标宽度不一致");
     assert.equal(apCardIcon.height, otherIcon.height, "管理台卡片图标高度不一致");
     await page.screenshot({ path: shot("02-management.png"), fullPage: true });
@@ -223,7 +223,7 @@ try {
     await page.screenshot({ path: shot("08-ledger-entry.png"), fullPage: true });
   });
 
-  await step("9. QuantFold 图标配色与 QuantFold 站点 brand-mark 一致", async () => {
+  await step("9. QuantHub 图标配色与 QuantHub 站点 brand-mark 一致", async () => {
     await page.goto(`${BASE_URL}/logout?returnUrl=%2Flogin`, { waitUntil: "networkidle" });
     await page.waitForURL((url) => url.pathname === "/login", { timeout: 25000 });
     await page.locator(".sso-account").first().click();
@@ -236,11 +236,11 @@ try {
       + `&redirectUri=${encodeURIComponent(`${quantOrigin}/api/auth/sso/callback`)}&state=e2e-quant&next=%2F`;
     await page.goto(authorizeUrl, { waitUntil: "networkidle" });
     await page.locator(".sso-chain-icon--target").waitFor({ timeout: 10000 });
-    // QH-39: 从 QuantFold 进入时浏览器 tab 图标与标题使用 QuantFold 站点图标
+    // QH-39: 从 QuantHub 进入时浏览器 tab 图标与标题使用 QuantHub 站点图标
     assert.equal(await page.locator('link[rel="icon"]').getAttribute("href"), "/target-icons/quant.svg",
-      "从 QuantFold 进入时 SSO 页 favicon 不是 QuantFold 图标");
+      "从 QuantHub 进入时 SSO 页 favicon 不是 QuantHub 图标");
     assert.ok((await page.title()).includes(quant.displayName),
-      `从 QuantFold 进入时标题未包含 ${quant.displayName}：${await page.title()}`);
+      `从 QuantHub 进入时标题未包含 ${quant.displayName}：${await page.title()}`);
     const readStyle = (selector) => page.locator(selector).first().evaluate((el) => {
       const style = getComputedStyle(el);
       return {
@@ -257,9 +257,9 @@ try {
     await page.locator(".brand-mark").first().waitFor({ timeout: 10000 });
     const quantBrandStyle = await readStyle(".brand-mark");
     assert.equal(quantSsoStyle.background, quantBrandStyle.background,
-      `SSO 页 QuantFold 图标颜色 ${quantSsoStyle.background} 与 QuantFold 站点 ${quantBrandStyle.background} 不一致`);
+      `SSO 页 QuantHub 图标颜色 ${quantSsoStyle.background} 与 QuantHub 站点 ${quantBrandStyle.background} 不一致`);
     assert.equal(quantSsoStyle.color, quantBrandStyle.color,
-      `SSO 页 QuantFold 图标文字色 ${quantSsoStyle.color} 与 QuantFold 站点 ${quantBrandStyle.color} 不一致`);
+      `SSO 页 QuantHub 图标文字色 ${quantSsoStyle.color} 与 QuantHub 站点 ${quantBrandStyle.color} 不一致`);
     await page.screenshot({ path: shot("10-quant-entry.png"), fullPage: true });
   });
 
