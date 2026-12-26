@@ -87,6 +87,15 @@ cat > /etc/systemd/system/sso.service.d/listen.conf <<EOF
 Environment=ASPNETCORE_URLS=http://0.0.0.0:$http_port
 EOF
 
+# SSO-33：记录切换前的可用版本，新版本启动/健康检查失败时自动回滚，避免 502 长时间持续。
+previous_release=""
+if [[ -L /opt/sso/current ]]; then
+    previous_release="$(readlink -f /opt/sso/current || true)"
+    if [[ "$previous_release" == "$release_dir" || ! -d "$previous_release" ]]; then
+        previous_release=""
+    fi
+fi
+
 ln -sfn "$release_dir" /opt/sso/current.next
 mv -Tf /opt/sso/current.next /opt/sso/current
 
@@ -110,6 +119,27 @@ done
 if [[ "$ready" -ne 1 ]]; then
     systemctl --no-pager --full status sso.service || true
     journalctl -u sso.service -n 60 --no-pager || true
+    if [[ -n "$previous_release" ]]; then
+        echo "New release $release_id failed health check; rolling back to $(basename "$previous_release")..." >&2
+        ln -sfn "$previous_release" /opt/sso/current.next
+        mv -Tf /opt/sso/current.next /opt/sso/current
+        systemctl restart sso.service
+        rolled_back=0
+        for _ in $(seq 1 30); do
+            if curl --fail --silent "http://127.0.0.1:${http_port}/api/health" >/dev/null; then
+                rolled_back=1
+                break
+            fi
+            sleep 1
+        done
+        if [[ "$rolled_back" -eq 1 ]]; then
+            echo "Rolled back to previous release $(basename "$previous_release"); service is healthy again." >&2
+        else
+            echo "Rollback to $(basename "$previous_release") did not become healthy; manual intervention required." >&2
+        fi
+    else
+        echo "New release failed health check and no previous release is available for rollback." >&2
+    fi
     exit 1
 fi
 
