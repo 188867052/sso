@@ -1,6 +1,6 @@
 -- 接入 SSO 的业务系统。AllowedRedirectPrefixes 用竖线分隔，防止开放重定向。
 -- 每次启动幂等执行；已存在的 ClientId 由本脚本保持不动（名称以线上为准，见 QUANT/SSO 运维记录）。
--- SSO-24：DisplayName 与回跳白名单逐字段对齐线上 sso.db 的 Clients 表现值（jira=Jira Lite、quant=Quant Hub）。
+-- SSO-24：DisplayName 与回跳白名单逐字段对齐线上 Clients 表现值（jira=Jira Lite、quant=Quant Hub）。
 -- 云地址统一为天翼云 IP 117.62.207.234（原腾讯云 122.51.32.81 与 agentpilot.ink 域名已移除，见 once 迁移脚本）。
 -- SSO-28：追加 https 加密入口前缀（nginx 8480/8481/8482/8485/8488 → 对应 http 端口）。
 INSERT INTO [Clients] ([ClientId], [DisplayName], [AllowedRedirectPrefixes], [Enabled])

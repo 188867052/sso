@@ -5,8 +5,8 @@
 | 服务 | 端口 | systemd | 数据库 |
 |---|---|---|---|
 | SSO | 8083 | `sso.service` | SQL Server（库 `sso`） |
-| Quant Hub | 8080 | `qdcdata.service` | `/var/lib/qdcdata/qdcdata.db` |
-| Agent Pilot | 8082 | `jira.service` | `/var/lib/jira/jira.db` |
+| Quant Hub | 8080 | `qdcdata.service` | 由对应项目维护 |
+| Agent Pilot | 8082 | `jira.service` | 由对应项目维护 |
 
 线上入口：
 
