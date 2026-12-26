@@ -1,3 +1,4 @@
 # 一次性脚本（执行后锁定校验和）
 SSO-AP215-domain-prefix.sql
 AP-228-rename-jira-client.sql
+SSO-32-quant-hub-space.sql
