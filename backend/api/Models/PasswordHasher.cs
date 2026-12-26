@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+using SharedKit.Security;
 
 namespace Sso.Api.Models;
 
@@ -8,33 +8,14 @@ public interface ISsoPasswordHasher
     bool VerifyHashedPassword(string hashedPassword, string providedPassword);
 }
 
-/// <summary>与 jira / quant 完全一致的 PBKDF2 格式，便于迁移既有账号。</summary>
+/// <summary>
+/// PBKDF2-HMAC-SHA256（v1.salt.hash）密码哈希，实现统一收敛到共享组件库
+/// <see cref="SharedKit.Security.PasswordHasher"/>（SSO-34 / SHAREDKIT-4），保持既有账号格式兼容。
+/// </summary>
 public sealed class SsoPasswordHasher : ISsoPasswordHasher
 {
-    public string HashPassword(string password)
-    {
-        var salt = RandomNumberGenerator.GetBytes(16);
-        var hash = Rfc2898DeriveBytes.Pbkdf2(password, salt, 310_000, HashAlgorithmName.SHA256, 32);
-        return $"v1.{Convert.ToBase64String(salt)}.{Convert.ToBase64String(hash)}";
-    }
+    public string HashPassword(string password) => PasswordHasher.Hash(password);
 
     public bool VerifyHashedPassword(string hashedPassword, string providedPassword)
-    {
-        var parts = hashedPassword.Split('.');
-        if (parts.Length != 3 || parts[0] != "v1")
-            return false;
-
-        try
-        {
-            var salt = Convert.FromBase64String(parts[1]);
-            var expected = Convert.FromBase64String(parts[2]);
-            var actual = Rfc2898DeriveBytes.Pbkdf2(
-                providedPassword, salt, 310_000, HashAlgorithmName.SHA256, expected.Length);
-            return CryptographicOperations.FixedTimeEquals(actual, expected);
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
-    }
+        => PasswordHasher.Verify(hashedPassword, providedPassword);
 }
