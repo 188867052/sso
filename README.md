@@ -5,14 +5,14 @@
 | 服务 | 端口 | systemd | 数据库 |
 |---|---|---|---|
 | SSO | 8083 | `sso.service` | SQL Server（库 `sso`） |
-| QuantHub | 8080 | `qdcdata.service` | `/var/lib/qdcdata/qdcdata.db` |
+| Quant Hub | 8080 | `qdcdata.service` | `/var/lib/qdcdata/qdcdata.db` |
 | Agent Pilot | 8082 | `jira.service` | `/var/lib/jira/jira.db` |
 
 线上入口：
 
 - SSO 管理台：<http://122.51.32.81:8083/>（先登录，再选择进入哪个系统）
 - SSO 登录页：<http://122.51.32.81:8083/login>
-- QuantHub：<http://122.51.32.81:8080/login>
+- Quant Hub：<http://122.51.32.81:8080/login>
 - Agent Pilot：<http://122.51.32.81:8082/>
 
 登录页不显示目标系统、不设默认系统；直接登录成功后进入 SSO 管理台，由用户选择要进入的系统。
@@ -25,7 +25,7 @@
 | ClientId | 名称 | 回跳前缀 | 说明 |
 |---|---|---|---|
 | `jira` | Agent Pilot | `:8082` | 看板服务 |
-| `quant` | QuantHub | `:8080` | 行情服务 |
+| `quant` | Quant Hub | `:8080` | 行情服务 |
 | `ledger` | Ledger 收支账簿 | `:8081` | 独立服务，不在本仓库 |
 | `folio` | Folio 文档 | `:8085` | 独立服务，不在本仓库 |
 | `workspace` | Workspace | `:8000` | 本机开发用，不对外提供登录入口 |
